@@ -45,7 +45,7 @@ export default function PrivacyPolicy() {
                   <strong>Climbing Data:</strong> Logged climbs including mountain name, trail distance, elevation reached, date, and optional trail notes.
                 </li>
                 <li>
-                  <strong>Tour Guide Showcase Data:</strong> Voluntary profile details submitted by Tour Guides (covered mountains, experience, specialties, and public contact links) for Superadmin review.
+                  <strong>Tour Guide Showcase Data:</strong> Voluntary profile details submitted by Tour Guides (covered mountains, experience, specialties, and public contact links) for Admin review.
                 </li>
               </ul>
             </section>
@@ -67,13 +67,10 @@ export default function PrivacyPolicy() {
                 3. Data Storage & Security
               </h2>
               <p className="mb-3">
-                Your data is stored on encrypted cloud database and cloud media storage infrastructure using TLS encryption in transit and encryption at rest.
-              </p>
-              <p className="mb-3">
-                <strong>Media Storage:</strong> Uploaded profile and climb images are isolated in per-user directories with strict file-type and file-size validation.
+                Your data is stored on encrypted cloud database infrastructure using TLS encryption in transit and encryption at rest.
               </p>
               <p>
-                <strong>Cloud Database:</strong> User profiles, climb records, tour guide showcases, and leaderboard entries are protected by strict role-based access control (`hiker`, `tourguide`, and `superadmin`).
+                <strong>Cloud Database:</strong> User profiles, climb records, tour guide showcases, and leaderboard entries are protected by strict role-based access control.
               </p>
             </section>
 
@@ -86,7 +83,7 @@ export default function PrivacyPolicy() {
               </p>
               <ul className="list-disc pl-6 space-y-2">
                 <li>
-                  <strong>Infrastructure & Sign-In Providers:</strong> Trusted cloud hosting, database, storage, and OAuth authentication providers strictly required to run the service.
+                  <strong>Infrastructure & Sign-In Providers:</strong> Trusted cloud hosting, database, and OAuth authentication providers strictly required to run the service.
                 </li>
                 <li>
                   <strong>Public Community Views:</strong> Your display name, avatar, role badge, and logged climb stats appear on public leaderboards, and approved Tour Guide cards display the contact links you choose to share.
@@ -122,12 +119,14 @@ export default function PrivacyPolicy() {
                 7. Contact Us
               </h2>
               <p>
-                Questions or data requests can be sent to{' '}
+                Questions or data requests can be sent via our{' '}
                 <a
-                  href="mailto:support@summitlog.ph"
+                  href="https://www.facebook.com/code.write.debug.learn.build.repeat.improve.grow"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-sunrise-600 dark:text-sunrise-400 font-medium hover:underline"
                 >
-                  support@summitlog.ph
+                  Facebook Page
                 </a>
                 .
               </p>
