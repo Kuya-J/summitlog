@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 You are a senior full-stack React engineer and award-level web designer. Build a
 responsive, high-end, parallax-scrolling website for mountain hikers in the Philippines
 (starting with Mt. Apo, Davao). Stack: React + Firebase.
@@ -135,3 +136,6 @@ firestore.rules, storage.rules, firebase.json, .env.example
 7. Admin approval and leaderboard aggregation.
 8. Security rules, performance pass, deploy to Firebase Hosting.
 Confirm each step runs before moving to the next.
+=======
+# summitlog
+>>>>>>> 47945a3220d55a6cb05b470a8e3ff56fdd45c962
