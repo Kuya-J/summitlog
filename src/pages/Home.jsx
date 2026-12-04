@@ -15,7 +15,7 @@ import LogClimbModal from '../components/hikes/LogClimbModal'
 export default function Home() {
   const { mountains, loading: mountainsLoading } = useMountains()
   const { guides, loading: guidesLoading } = useGuides()
-  const { user, isTourGuide, isSuperAdmin, openLoginModal } = useAuth()
+  const { user, isTourGuide } = useAuth()
   const [climbModalOpen, setClimbModalOpen] = useState(false)
 
   return (
@@ -42,41 +42,24 @@ export default function Home() {
                 : 'Hikers and Certified Tour Guides climb together on SummitLog. Log your ascents to earn your leaderboard rank and showcase your climbs.'}
             </p>
             <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4">
-              {isTourGuide ? (
-                <Link
-                  to="/guide-studio"
-                  className="w-full sm:w-auto btn bg-emerald-600 hover:bg-emerald-500 text-white px-7 py-3.5 text-base font-semibold shadow-lg"
-                >
-                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                  <span>Edit My Guide Showcase</span>
-                </Link>
-              ) : isSuperAdmin ? (
-                <Link
-                  to="/admin"
-                  className="w-full sm:w-auto btn bg-amber-500 hover:bg-amber-600 text-white px-7 py-3.5 text-base font-semibold shadow-lg"
-                >
-                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                  <span>Open Superadmin Center</span>
-                </Link>
-              ) : null}
+                { isTourGuide && (
+                  <Link
+                    to="/guide-studio"
+                    className="w-full sm:w-auto btn bg-emerald-600 hover:bg-emerald-500 text-white px-7 py-3.5 text-base font-semibold shadow-lg"
+                  >
+                    <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                    <span>Edit My Guide Showcase</span>
+                  </Link>
+              )}
 
-              {user ? (
+              {user && (
                 <button
                   type="button"
                   onClick={() => setClimbModalOpen(true)}
                   className="w-full sm:w-auto btn bg-sunrise-500 hover:bg-sunrise-600 text-white px-7 py-3.5 text-base font-semibold shadow-lg shadow-sunrise-500/25"
                 >
                   <Compass className="h-5 w-5" aria-hidden="true" />
-                  <span>Log a Climb</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={openLoginModal}
-                  className="w-full sm:w-auto btn bg-sunrise-500 hover:bg-sunrise-600 text-white px-7 py-3.5 text-base font-semibold shadow-lg shadow-sunrise-500/25 cursor-pointer"
-                >
-                  <Compass className="h-5 w-5" aria-hidden="true" />
-                  <span>Join with Google</span>
+                  <span>Log Your Adventure</span>
                 </button>
               )}
 

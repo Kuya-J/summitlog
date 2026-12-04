@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, Compass, Trophy, MapPin } from 'lucide-react'
+import { Compass, Trophy, MapPin } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 export default function HeroParallax({ mountains = [] }) {
-  const { user, isSuperAdmin, openLoginModal } = useAuth()
+  const { user, isSuperAdmin } = useAuth()
 
   const featuredPeaks = useMemo(() => {
     return [...mountains]
@@ -12,17 +12,15 @@ export default function HeroParallax({ mountains = [] }) {
       .slice(0, 3)
   }, [mountains])
 
-  const scrollToStats = () => {
-    document.getElementById('stats')?.scrollIntoView({ behavior: 'smooth' })
-  }
-
   return (
-    <section className="relative min-h-[85vh] sm:min-h-screen w-full overflow-hidden bg-slate-950 text-white flex flex-col justify-between pt-20 sm:pt-24">
+    <section className="relative min-h-[80vh] sm:min-h-[90vh] w-full overflow-hidden bg-slate-950 text-white flex flex-col justify-center pt-20 sm:pt-24 pb-16 sm:pb-24">
       {/* Static Mountain Backdrop */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&q=80&w=1920')] bg-cover bg-center opacity-45" />
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&q=80&w=1920')] bg-cover bg-bottom opacity-25 mix-blend-screen" />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/65 to-forest-950/95" />
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-75"
+          style={{ backgroundImage: "url('/hero-banner.png')" }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/68 to-forest-950/95" />
       </div>
 
       {/* Top Spacer for Visual Balance */}
@@ -47,7 +45,7 @@ export default function HeroParallax({ mountains = [] }) {
               <Compass className="h-5 w-5" aria-hidden="true" />
               <span>Explore Mountains</span>
             </Link>
-            {user ? (
+            {user && (
               <Link
                 to={isSuperAdmin ? '/admin' : '/profile'}
                 className="w-full sm:w-auto btn bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-sm px-7 py-3.5 text-base font-semibold"
@@ -55,15 +53,6 @@ export default function HeroParallax({ mountains = [] }) {
                 <Trophy className="h-5 w-5 text-sunrise-300" aria-hidden="true" />
                 <span>{isSuperAdmin ? 'Open Dashboard' : 'View My Climb Log'}</span>
               </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={openLoginModal}
-                className="w-full sm:w-auto btn bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-sm px-7 py-3.5 text-base font-semibold cursor-pointer"
-              >
-                <Trophy className="h-5 w-5 text-sunrise-300" aria-hidden="true" />
-                <span>Join with Google</span>
-              </button>
             )}
           </div>
 
@@ -91,23 +80,6 @@ export default function HeroParallax({ mountains = [] }) {
             </div>
           )}
         </div>
-      </div>
-
-      {/* Bottom Scroll Indicator */}
-      <div className="relative z-10 pb-12 sm:pb-20 flex justify-center">
-        <button
-          type="button"
-          onClick={scrollToStats}
-          className="inline-flex flex-col items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer group"
-          aria-label="Scroll down to community stats"
-        >
-          <span className="uppercase tracking-widest text-[11px] text-slate-400 group-hover:text-slate-200">
-            Scroll
-          </span>
-          <span className="p-2.5 rounded-full bg-white/10 group-hover:bg-sunrise-500 border border-white/15 transition-colors">
-            <ArrowDown className="h-4 w-4" />
-          </span>
-        </button>
       </div>
     </section>
   )

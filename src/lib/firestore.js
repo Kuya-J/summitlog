@@ -21,6 +21,7 @@ export const COLLECTIONS = {
   GUIDES: 'guides',
   GUIDE_APPLICATIONS: 'guideApplications',
   LEADERBOARDS: 'leaderboards',
+  SPONSORS: 'sponsors',
 }
 
 export function normalizeRole(role) {
@@ -641,6 +642,19 @@ export const deleteHikeAsAdmin = async (hikeId, uid = null, mountainId = null) =
   notifyDataUpdated()
 }
 
+function computeUniqueTotalMasl(approvedHikes = []) {
+  const uniquePeaks = new Map()
+  for (const h of approvedHikes) {
+    const key = String(h.mountainId || h.mountainName || h.id || '').trim().toLowerCase()
+    if (!key) continue
+    const masl = Number(h.maxElevation) || 0
+    uniquePeaks.set(key, Math.max(uniquePeaks.get(key) || 0, masl))
+  }
+  let sum = 0
+  for (const masl of uniquePeaks.values()) sum += masl
+  return Math.round(sum)
+}
+
 export const recalculateUserAndLeaderboard = async (uid, mountainId = null) => {
   const userHikes = await getUserHikes(uid)
   const approved = userHikes.filter((h) => h.status === 'approved')
@@ -653,6 +667,7 @@ export const recalculateUserAndLeaderboard = async (uid, mountainId = null) => {
     (max, h) => Math.max(max, Number(h.maxElevation) || 0),
     0
   )
+  const totalMasl = computeUniqueTotalMasl(approved)
   const hikesCount = approved.length
   const role = normalizeRole(userProfile?.role || approved[0]?.userRole || 'hiker')
   const displayName = userProfile?.displayName || approved[0]?.userName || 'Climber'
@@ -663,6 +678,7 @@ export const recalculateUserAndLeaderboard = async (uid, mountainId = null) => {
     {
       totalKm,
       highestElevation,
+      totalMasl,
       hikesCount,
       updatedAt: serverTimestamp(),
     },
@@ -679,6 +695,7 @@ export const recalculateUserAndLeaderboard = async (uid, mountainId = null) => {
         role,
         totalKm,
         highestElevation,
+        totalMasl,
         hikesCount,
         updatedAt: serverTimestamp(),
       },
@@ -692,6 +709,7 @@ export const recalculateUserAndLeaderboard = async (uid, mountainId = null) => {
     const mtnApproved = approved.filter((h) => h.mountainId === mountainId)
     const mtnRef = doc(db, COLLECTIONS.LEADERBOARDS, mountainId, 'entries', uid)
     if (mtnApproved.length > 0) {
+      const mtnMasl = computeUniqueTotalMasl(mtnApproved)
       await setDoc(
         mtnRef,
         {
@@ -705,6 +723,7 @@ export const recalculateUserAndLeaderboard = async (uid, mountainId = null) => {
             (m, h) => Math.max(m, Number(h.maxElevation) || 0),
             0
           ),
+          totalMasl: mtnMasl,
           hikesCount: mtnApproved.length,
           updatedAt: serverTimestamp(),
         },
@@ -716,16 +735,23 @@ export const recalculateUserAndLeaderboard = async (uid, mountainId = null) => {
   }
 }
 
-export const getLeaderboard = async (mountainId = 'all', metric = 'totalKm', limitCount = 20) => {
+export const getLeaderboard = async (
+  mountainId = 'all',
+  metric = 'totalMasl',
+  limitCount = 20
+) => {
   const leaderboardId = mountainId || 'all'
   const snapshot = await getDocs(
     collection(db, COLLECTIONS.LEADERBOARDS, leaderboardId, 'entries')
   )
   let entries = snapshot.docs.map((d) => {
     const data = convertTimestamps(d.data())
+    const highestElevation = Number(data.highestElevation) || 0
     return {
       uid: d.id,
       ...data,
+      highestElevation,
+      totalMasl: Number(data.totalMasl ?? highestElevation) || 0,
       role: normalizeRole(data.role),
     }
   })
@@ -736,22 +762,31 @@ export const getLeaderboard = async (mountainId = 'all', metric = 'totalKm', lim
     entries = usersSnap.docs
       .map((d) => {
         const data = convertTimestamps(d.data())
+        const highestElevation = Number(data.highestElevation) || 0
         return {
           uid: d.id,
           displayName: data.displayName || 'Climber',
           photoURL: data.photoURL || '',
           role: normalizeRole(data.role),
           totalKm: Number(data.totalKm) || 0,
-          highestElevation: Number(data.highestElevation) || 0,
+          highestElevation,
+          totalMasl: Number(data.totalMasl ?? highestElevation) || 0,
           hikesCount: Number(data.hikesCount) || 0,
           location: data.location || '',
         }
       })
-      .filter((u) => u.totalKm > 0 || u.hikesCount > 0 || u.highestElevation > 0)
+      .filter((u) => u.totalMasl > 0 || u.highestElevation > 0 || u.hikesCount > 0 || u.totalKm > 0)
   }
 
   return entries
-    .sort((a, b) => (Number(b[metric]) || 0) - (Number(a[metric]) || 0))
+    .sort((a, b) => {
+      const primary = (Number(b[metric]) || 0) - (Number(a[metric]) || 0)
+      if (primary !== 0) return primary
+      // Tie-breaker: most verified climbs, then highest single peak
+      const climbsDiff = (Number(b.hikesCount) || 0) - (Number(a.hikesCount) || 0)
+      if (climbsDiff !== 0) return climbsDiff
+      return (Number(b.highestElevation) || 0) - (Number(a.highestElevation) || 0)
+    })
     .slice(0, limitCount)
     .map((entry, idx) => ({
       ...entry,
@@ -810,9 +845,27 @@ export const getCommunityStats = async () => {
   )
   const totalKm = Math.round(Math.max(totalKmFromHikes, totalKmFromUsers))
 
+  // Sum unique-peak masl per hiker so repeat climbs on the same mountain don't inflate elevation
+  const hikesByUser = new Map()
+  for (const h of approvedHikes) {
+    const uidKey = h?.uid || h?.userId || 'unknown'
+    if (!hikesByUser.has(uidKey)) hikesByUser.set(uidKey, [])
+    hikesByUser.get(uidKey).push(h)
+  }
+  let totalMaslFromHikes = 0
+  for (const list of hikesByUser.values()) {
+    totalMaslFromHikes += computeUniqueTotalMasl(list)
+  }
+  const totalMaslFromUsers = usersList.reduce(
+    (sum, u) => sum + (Number((u?.totalMasl ?? u?.highestElevation) || 0)),
+    0
+  )
+  const totalMasl = Math.round(Math.max(totalMaslFromHikes, totalMaslFromUsers))
+
   return {
     mountainsCount,
     totalKm,
+    totalMasl,
     hikersCount,
     totalMembersCount,
     guidesCount,
@@ -832,6 +885,7 @@ export const recalculateLeaderboard = async (mountainId = 'all') => {
     )
 
   const userStats = {}
+  const userHikeLists = {}
   for (const hike of hikes) {
     if (!userStats[hike.uid]) {
       const u = await getUser(hike.uid)
@@ -841,9 +895,12 @@ export const recalculateLeaderboard = async (mountainId = 'all') => {
         role: normalizeRole(u?.role || hike.userRole),
         totalKm: 0,
         highestElevation: 0,
+        totalMasl: 0,
         hikesCount: 0,
       }
+      userHikeLists[hike.uid] = []
     }
+    userHikeLists[hike.uid].push(hike)
     userStats[hike.uid].totalKm = Number(
       (userStats[hike.uid].totalKm + (Number(hike.distanceKm) || 0)).toFixed(1)
     )
@@ -856,9 +913,142 @@ export const recalculateLeaderboard = async (mountainId = 'all') => {
 
   const batch = writeBatch(db)
   for (const [uid, stats] of Object.entries(userStats)) {
+    stats.totalMasl = computeUniqueTotalMasl(userHikeLists[uid])
     const docRef = doc(db, COLLECTIONS.LEADERBOARDS, leaderboardId, 'entries', uid)
     batch.set(docRef, { ...stats, updatedAt: serverTimestamp() }, { merge: true })
   }
   await batch.commit()
+  notifyDataUpdated()
+}
+
+// ===== COMMUNITY SPONSORS (ADMIN-MANAGED + COFFEE SPONSOR STICKER HOLDERS) =====
+export const getSponsors = async () => {
+  const [sponsorsSnap, usersSnap] = await Promise.all([
+    getDocs(collection(db, COLLECTIONS.SPONSORS)).catch(() => ({ docs: [] })),
+    getDocs(collection(db, COLLECTIONS.USERS)),
+  ])
+
+  const sponsorDocs = sponsorsSnap.docs.map((d) => ({
+    id: d.id,
+    ...convertTimestamps(d.data()),
+  }))
+
+  const coffeeUsers = usersSnap.docs
+    .map((d) => ({ id: d.id, uid: d.id, ...convertTimestamps(d.data()) }))
+    .filter((u) => Array.isArray(u.badges) && u.badges.includes('coffee-sponsor'))
+
+  const coffeeUserMap = new Map(coffeeUsers.map((u) => [u.uid, u]))
+  const matchedUids = new Set()
+  const merged = []
+
+  // Include sponsor docs (for linked users, only keep if they still hold the coffee-sponsor sticker)
+  for (const s of sponsorDocs) {
+    if (s.uid) {
+      const u = coffeeUserMap.get(s.uid)
+      if (!u) continue
+      matchedUids.add(s.uid)
+      merged.push({
+        ...s,
+        uid: u.uid,
+        name: s.name || u.displayName || 'Coffee Sponsor',
+        photoURL: u.photoURL || s.photoURL || '',
+      })
+    } else {
+      merged.push(s)
+    }
+  }
+
+  // Include any user awarded the coffee-sponsor sticker even without a separate sponsor doc
+  for (const u of coffeeUsers) {
+    if (matchedUids.has(u.uid)) continue
+    merged.push({
+      id: `user-${u.uid}`,
+      uid: u.uid,
+      name: u.displayName || 'Coffee Sponsor',
+      photoURL: u.photoURL || '',
+      amount: 0,
+      note: '',
+      date: '',
+      fromBadgeOnly: true,
+    })
+  }
+
+  return merged.sort((a, b) => {
+    const amtDiff = (Number(b.amount) || 0) - (Number(a.amount) || 0)
+    if (amtDiff !== 0) return amtDiff
+    return String(a.name || '').localeCompare(String(b.name || ''))
+  })
+}
+
+export const createSponsor = async (sponsorData) => {
+  const sponsorRef = doc(collection(db, COLLECTIONS.SPONSORS))
+  const uid = String(sponsorData.uid || '').trim()
+  const amount = Math.max(0, Number(sponsorData.amount) || 0)
+
+  const payload = {
+    uid,
+    name: String(sponsorData.name || 'Community Sponsor').trim(),
+    photoURL: String(sponsorData.photoURL || '').trim(),
+    amount,
+    note: String(sponsorData.note || '').trim(),
+    date: sponsorData.date || new Date().toISOString().slice(0, 10),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }
+
+  await setDoc(sponsorRef, payload)
+
+  // Automatically grant the Coffee Sponsor sticker when linked to a registered user
+  if (uid) {
+    try {
+      const existingUser = await getUser(uid)
+      const prevBadges = Array.isArray(existingUser?.badges) ? existingUser.badges : []
+      if (!prevBadges.includes('coffee-sponsor')) {
+        await updateUserBadges(uid, [...prevBadges, 'coffee-sponsor'])
+      }
+    } catch {
+      // Ignore badge sync errors so sponsor record still succeeds
+    }
+  }
+
+  notifyDataUpdated()
+  return { id: sponsorRef.id, ...payload }
+}
+
+export const updateSponsor = async (sponsorId, sponsorData) => {
+  const sponsorRef = doc(db, COLLECTIONS.SPONSORS, sponsorId)
+  const uid = String(sponsorData.uid || '').trim()
+  const amount = Math.max(0, Number(sponsorData.amount) || 0)
+
+  const payload = {
+    uid,
+    name: String(sponsorData.name || 'Community Sponsor').trim(),
+    photoURL: String(sponsorData.photoURL || '').trim(),
+    amount,
+    note: String(sponsorData.note || '').trim(),
+    date: sponsorData.date || new Date().toISOString().slice(0, 10),
+    updatedAt: serverTimestamp(),
+  }
+
+  await setDoc(sponsorRef, payload, { merge: true })
+
+  if (uid) {
+    try {
+      const existingUser = await getUser(uid)
+      const prevBadges = Array.isArray(existingUser?.badges) ? existingUser.badges : []
+      if (!prevBadges.includes('coffee-sponsor')) {
+        await updateUserBadges(uid, [...prevBadges, 'coffee-sponsor'])
+      }
+    } catch {
+      // Ignore badge sync errors
+    }
+  }
+
+  notifyDataUpdated()
+  return { id: sponsorId, ...payload }
+}
+
+export const deleteSponsor = async (sponsorId) => {
+  await deleteDoc(doc(db, COLLECTIONS.SPONSORS, sponsorId))
   notifyDataUpdated()
 }

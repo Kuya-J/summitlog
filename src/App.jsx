@@ -11,6 +11,7 @@ import Mountains from './pages/Mountains'
 import MountainDetail from './pages/MountainDetail'
 import Leaderboard from './pages/Leaderboard'
 import Guides from './pages/Guides'
+import Sponsors from './pages/Sponsors'
 import SupportSummitLog from './pages/SupportSummitLog'
 import PrivacyPolicy from './pages/LegalNotice'
 import Profile from './pages/Profile'
@@ -92,6 +93,7 @@ function AppShell() {
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/hikers/:uid" element={<Profile />} />
             <Route path="/guides" element={<Guides />} />
+            <Route path="/sponsors" element={<Sponsors />} />
             <Route path="/buy-me-a-coffee" element={<SupportSummitLog />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/login" element={<Navigate to="/" state={{ openLogin: true }} replace />} />

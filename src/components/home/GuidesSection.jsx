@@ -25,7 +25,7 @@ export default function GuidesSection({ guides = [], loading = false }) {
             </span>
             <h2 className="section-title mb-3">Certified Tour Guides</h2>
             <p className="section-subtitle">
-              Verified local mountain guides approved by our Superadmin—connect directly before planning your next climb.
+              Connect with verified local tour guides and plan your next hiking experience with confidence.
             </p>
           </div>
           <Link
@@ -126,9 +126,8 @@ export function GuideCard({ guide, isPreview = false }) {
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 hover:bg-white text-forest-950 text-xs font-bold shadow-sm transition-colors cursor-pointer disabled:cursor-default"
             >
               <Star
-                className={`h-3.5 w-3.5 ${
-                  hasRatings ? 'text-amber-500 fill-amber-500' : 'text-amber-500'
-                }`}
+                className={`h-3.5 w-3.5 ${hasRatings ? 'text-amber-500 fill-amber-500' : 'text-amber-500'
+                  }`}
                 aria-hidden="true"
               />
               {hasRatings ? (

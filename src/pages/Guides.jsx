@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { Search, ShieldCheck, X, MapPin } from 'lucide-react'
+import { Search, X, MapPin } from 'lucide-react'
 import { useAllGuides } from '../hooks/useGuides'
 import { useMountains } from '../hooks/useMountains'
 import { GuideCard } from '../components/home/GuidesSection'
@@ -180,23 +180,6 @@ export default function Guides() {
               </div>
             </>
           )}
-
-          {/* Safety Callout */}
-          <div className="mt-14 card p-6 sm:p-8 bg-forest-900 dark:bg-slate-900 text-white border-forest-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center shrink-0">
-                <ShieldCheck className="h-6 w-6 text-emerald-300" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-heading text-lg sm:text-xl font-bold text-white mb-1">
-                  Always Verify LGU & DENR Permits
-                </h2>
-                <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
-                  Guides listed on SummitLog are community-vetted local professionals. Always coordinate DENR/PAMB registration and trailhead orientation prior to your climb date.
-                </p>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
     </div>

@@ -10,7 +10,7 @@ export default function Leaderboard() {
   const [activeMountain, setActiveMountain] = useState('all')
   const [mountainQuery, setMountainQuery] = useState('')
   const [mountainDropdownOpen, setMountainDropdownOpen] = useState(false)
-  const [activeMetric, setActiveMetric] = useState('totalKm')
+  const [activeMetric, setActiveMetric] = useState('totalMasl')
   const [climbModalOpen, setClimbModalOpen] = useState(false)
   const { mountains } = useMountains()
   const { leaderboard, loading } = useLeaderboard(activeMountain, activeMetric, 50)
@@ -84,7 +84,7 @@ export default function Leaderboard() {
               className="btn btn-primary self-start md:self-auto shrink-0"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{user ? 'Log a Climb' : 'Sign In to Join'}</span>
+              <span>{user ? 'Log Your Adventure' : 'Sign In to Join'}</span>
             </button>
           </div>
 
@@ -125,11 +125,10 @@ export default function Leaderboard() {
                   <button
                     type="button"
                     onClick={handleClearMountain}
-                    className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${
-                      activeMountain === 'all'
+                    className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${activeMountain === 'all'
                         ? 'font-semibold text-sunrise-600 dark:text-sunrise-400'
                         : 'text-slate-700 dark:text-slate-300'
-                    }`}
+                      }`}
                   >
                     <span>All Mountains</span>
                     {activeMountain === 'all' && <span className="text-[11px]">Active</span>}
@@ -144,11 +143,10 @@ export default function Leaderboard() {
                         key={m.id}
                         type="button"
                         onClick={() => handleSelectMountain(m)}
-                        className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${
-                          activeMountain === m.id
+                        className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${activeMountain === m.id
                             ? 'font-semibold text-sunrise-600 dark:text-sunrise-400 bg-sunrise-500/5'
                             : 'text-forest-950 dark:text-slate-100'
-                        }`}
+                          }`}
                       >
                         <span className="inline-flex items-center gap-1.5 truncate">
                           <MapPin className="h-3.5 w-3.5 text-sunrise-500 shrink-0" />
@@ -166,18 +164,17 @@ export default function Leaderboard() {
 
             <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start lg:self-auto shrink-0">
               {[
-                { id: 'totalKm', label: 'Total KM' },
-                { id: 'highestElevation', label: 'Highest Peak' },
+                { id: 'totalMasl', label: 'Total Elevation (masl)' },
+                { id: 'hikesCount', label: 'Total Climbs' },
               ].map((metric) => (
                 <button
                   key={metric.id}
                   type="button"
                   onClick={() => setActiveMetric(metric.id)}
-                  className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                    activeMetric === metric.id
+                  className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${activeMetric === metric.id
                       ? 'bg-white dark:bg-slate-950 text-sunrise-600 dark:text-sunrise-400 shadow-sm'
                       : 'text-slate-600 dark:text-slate-400 hover:text-forest-950 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
                   {metric.label}
                 </button>
@@ -236,7 +233,7 @@ export default function Leaderboard() {
                           <th className="px-6 py-3.5 font-semibold">Climber & Role</th>
                           <th className="px-6 py-3.5 font-semibold hidden sm:table-cell">Logged Hikes</th>
                           <th className="px-6 py-3.5 font-semibold text-right">
-                            {activeMetric === 'totalKm' ? 'Distance' : 'Max Elevation'}
+                            {activeMetric === 'hikesCount' ? 'Climbs' : 'Total Elevation'}
                           </th>
                         </tr>
                       </thead>

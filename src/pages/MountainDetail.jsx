@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Mountain,
-  Clock,
   MapPin,
   Compass,
   Info,
@@ -19,7 +18,6 @@ import { useLeaderboard } from '../hooks/useLeaderboard'
 import {
   DIFFICULTY_STYLES,
   normalizeTrails,
-  formatMountainDuration,
   safeExternalUrl,
 } from '../lib/constants'
 import { Skeleton } from '../components/ui/Skeleton'
@@ -30,7 +28,7 @@ export default function MountainDetail() {
   const { id } = useParams()
   const { mountain, loading, error } = useMountain(id)
   const { guides, loading: guidesLoading } = useGuidesByMountain(id)
-  const { leaderboard } = useLeaderboard(id, 'totalKm', 5)
+  const { leaderboard } = useLeaderboard(id, 'totalMasl', 5)
   const [activeReviewGuide, setActiveReviewGuide] = useState(null)
   const [guideSearch, setGuideSearch] = useState('')
 
@@ -150,13 +148,12 @@ export default function MountainDetail() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-8">
             {/* Key Trail Facts */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <DetailStat
                 icon={Mountain}
                 label="Summit"
                 value={`${elevation?.toLocaleString()} masl`}
               />
-              <DetailStat icon={Clock} label="Time" value={formatMountainDuration(mountain)} />
               <DetailStat icon={Compass} label="Difficulty" value={difficulty} capitalize />
             </div>
 
@@ -365,7 +362,7 @@ export default function MountainDetail() {
                         <RoleBadge role={entry.role} size="xs" />
                       </Link>
                       <span className="font-mono text-xs font-semibold text-sunrise-600 dark:text-sunrise-400 shrink-0">
-                        {Number(entry.totalKm || 0).toFixed(1)} km
+                        {Number((entry.totalMasl ?? entry.highestElevation ?? elevation) || 0).toLocaleString()} masl
                       </span>
                     </div>
                   ))}

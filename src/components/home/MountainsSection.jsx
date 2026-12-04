@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { Mountain, Clock, MapPin, ArrowRight, ImageOff } from 'lucide-react'
+import { Mountain, MapPin, ArrowRight, ImageOff } from 'lucide-react'
 import { Skeleton } from '../ui/Skeleton'
-import { DIFFICULTY_STYLES, formatMountainDuration } from '../../lib/constants'
+import { DIFFICULTY_STYLES } from '../../lib/constants'
 import { useAuth } from '../../context/AuthContext'
 
 export default function MountainsSection({ mountains = [], loading = false }) {
@@ -130,34 +130,9 @@ export function MountainCard({ mountain }) {
           {description}
         </p>
 
-        <div className="grid grid-cols-2 gap-3 py-3.5 px-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 mb-5 mt-auto">
-          <div className="flex items-center gap-2">
-            <Mountain className="h-4 w-4 text-forest-500 dark:text-forest-400 shrink-0" aria-hidden="true" />
-            <div>
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Elevation
-              </div>
-              <div className="text-sm font-semibold text-forest-950 dark:text-slate-100">
-                {Number(elevation || 0).toLocaleString()} m
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-sunrise-500 shrink-0" aria-hidden="true" />
-            <div>
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Time
-              </div>
-              <div className="text-sm font-semibold text-forest-950 dark:text-slate-100">
-                {formatMountainDuration(mountain)}
-              </div>
-            </div>
-          </div>
-        </div>
-
         <Link
           to={`/mountains/${id}`}
-          className="inline-flex items-center justify-between text-sm font-semibold text-sunrise-600 dark:text-sunrise-400 group-hover:text-sunrise-500 transition-colors"
+          className="mt-auto pt-4 border-t border-slate-100 dark:border-slate-800/80 inline-flex items-center justify-between text-sm font-semibold text-sunrise-600 dark:text-sunrise-400 group-hover:text-sunrise-500 transition-colors"
         >
           <span>View Trail Details</span>
           <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" aria-hidden="true" />

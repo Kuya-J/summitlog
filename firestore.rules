@@ -175,6 +175,13 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // ===== COMMUNITY SPONSORS =====
+    // Publicly readable showcase; ONLY Admin/Superadmin can add, edit, or remove sponsors.
+    match /sponsors/{sponsorId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
     // ===== DEFAULT DENY (UNREGISTERED COLLECTIONS) =====
     match /{document=**} {
       allow read, write: if false;

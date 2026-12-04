@@ -9,7 +9,7 @@ export default function LeaderboardSection({ mountains = [], onOpenLogClimb }) {
   const [activeMountain, setActiveMountain] = useState('all')
   const [mountainQuery, setMountainQuery] = useState('')
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [activeMetric, setActiveMetric] = useState('totalKm')
+  const [activeMetric, setActiveMetric] = useState('totalMasl')
   const { leaderboard, loading } = useLeaderboard(activeMountain, activeMetric, 10)
   const { user, openLoginModal } = useAuth()
   const searchBoxRef = useRef(null)
@@ -88,7 +88,7 @@ export default function LeaderboardSection({ mountains = [], onOpenLogClimb }) {
               className="btn btn-primary text-sm"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Add Climb to Leaderboard</span>
+              <span>Log Your Adventure</span>
             </button>
             <Link
               to="/leaderboard"
@@ -136,11 +136,10 @@ export default function LeaderboardSection({ mountains = [], onOpenLogClimb }) {
                 <button
                   type="button"
                   onClick={handleClearMountain}
-                  className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${
-                    activeMountain === 'all'
-                      ? 'font-semibold text-sunrise-600 dark:text-sunrise-400'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
+                  className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${activeMountain === 'all'
+                    ? 'font-semibold text-sunrise-600 dark:text-sunrise-400'
+                    : 'text-slate-700 dark:text-slate-300'
+                    }`}
                 >
                   <span>All Mountains</span>
                   {activeMountain === 'all' && <span className="text-[11px]">Active</span>}
@@ -155,11 +154,10 @@ export default function LeaderboardSection({ mountains = [], onOpenLogClimb }) {
                       key={m.id}
                       type="button"
                       onClick={() => handleSelectMountain(m)}
-                      className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${
-                        activeMountain === m.id
-                          ? 'font-semibold text-sunrise-600 dark:text-sunrise-400 bg-sunrise-500/5'
-                          : 'text-forest-950 dark:text-slate-100'
-                      }`}
+                      className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${activeMountain === m.id
+                        ? 'font-semibold text-sunrise-600 dark:text-sunrise-400 bg-sunrise-500/5'
+                        : 'text-forest-950 dark:text-slate-100'
+                        }`}
                     >
                       <span className="inline-flex items-center gap-1.5 truncate">
                         <MapPin className="h-3.5 w-3.5 text-sunrise-500 shrink-0" />
@@ -183,18 +181,17 @@ export default function LeaderboardSection({ mountains = [], onOpenLogClimb }) {
 
           <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start lg:self-auto shrink-0">
             {[
-              { id: 'totalKm', label: 'Total KM' },
-              { id: 'highestElevation', label: 'Highest Peak' },
+              { id: 'totalMasl', label: 'Total Elevation (masl)' },
+              { id: 'hikesCount', label: 'Total Climbs' },
             ].map((metric) => (
               <button
                 key={metric.id}
                 type="button"
                 onClick={() => setActiveMetric(metric.id)}
-                className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  activeMetric === metric.id
-                    ? 'bg-white dark:bg-slate-950 text-sunrise-600 dark:text-sunrise-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-forest-950 dark:hover:text-white'
-                }`}
+                className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${activeMetric === metric.id
+                  ? 'bg-white dark:bg-slate-950 text-sunrise-600 dark:text-sunrise-400 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-forest-950 dark:hover:text-white'
+                  }`}
               >
                 {metric.label}
               </button>
@@ -219,7 +216,7 @@ export default function LeaderboardSection({ mountains = [], onOpenLogClimb }) {
             </p>
             <button type="button" onClick={handleJoinLeaderboard} className="btn btn-primary text-sm">
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Be the First to Log a Climb</span>
+              <span>Be the First to Log an Adventure</span>
             </button>
           </div>
         ) : (
@@ -247,7 +244,7 @@ export default function LeaderboardSection({ mountains = [], onOpenLogClimb }) {
                         <th className="px-6 py-3.5 font-semibold">Climber & Role</th>
                         <th className="px-6 py-3.5 font-semibold hidden sm:table-cell">Logged Hikes</th>
                         <th className="px-6 py-3.5 font-semibold text-right">
-                          {activeMetric === 'totalKm' ? 'Distance' : 'Max Elevation'}
+                          {activeMetric === 'hikesCount' ? 'Climbs' : 'Total Elevation'}
                         </th>
                       </tr>
                     </thead>
@@ -343,25 +340,26 @@ export function PodiumCard({ entry, rank, metric }) {
 
   const style = rankStyles[rank] || rankStyles[3]
   const formattedMetric =
-    metric === 'totalKm'
-      ? `${Number(entry.totalKm || 0).toFixed(1)} km`
-      : `${Number(entry.highestElevation || 0).toLocaleString()}m`
+    metric === 'hikesCount'
+      ? `${Number(entry.hikesCount || 0)} ${Number(entry.hikesCount || 0) === 1 ? 'climb' : 'climbs'}`
+      : `${Number((entry.totalMasl ?? entry.highestElevation) || 0).toLocaleString()} masl`
 
   return (
     <div className="flex flex-col items-center">
       {/* Climber Card */}
       <div
-        className={`w-full rounded-t-xl sm:rounded-t-2xl rounded-b-none border border-b-0 ${style.cardAccent} px-2 sm:px-5 pt-3.5 sm:pt-6 pb-3 sm:pb-5 flex flex-col items-center text-center relative`}
+        className={`w-full rounded-t-xl sm:rounded-t-2xl rounded-b-none border border-b-0 ${style.cardAccent} px-2 sm:px-5 ${
+          rank === 1 ? 'pt-6 sm:pt-8' : 'pt-3.5 sm:pt-6'
+        } pb-3 sm:pb-5 flex flex-col items-center text-center relative`}
       >
-        {rank === 1 && (
-          <div className="mb-1.5 sm:mb-2 inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider">
-            <Crown className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
-            <span className="hidden sm:inline">{style.title}</span>
-          </div>
-        )}
-
         <Link to={`/hikers/${entry.uid}`} className="group/hiker flex flex-col items-center w-full min-w-0">
           <div className="relative mb-3 sm:mb-4">
+            {rank === 1 && (
+              <Crown
+                className="absolute -top-4 sm:-top-5 left-1/2 -translate-x-1/2 -rotate-6 h-5 w-5 sm:h-7 sm:w-7 fill-amber-400 text-amber-500 drop-shadow-[0_2px_4px_rgba(245,158,11,0.55)] z-10 pointer-events-none"
+                aria-hidden="true"
+              />
+            )}
             <img
               src={entry.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${entry.uid}`}
               alt={entry.displayName}
@@ -388,7 +386,7 @@ export function PodiumCard({ entry, rank, metric }) {
         <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3.5 border-t border-slate-200/70 dark:border-slate-800 w-full flex items-center justify-around gap-1">
           <div className="min-w-0">
             <div className="hidden sm:block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {metric === 'totalKm' ? 'Distance' : 'Peak'}
+              {metric === 'hikesCount' ? 'Climbs' : 'Total Elevation'}
             </div>
             <div className="text-[11px] sm:text-base font-mono font-bold text-sunrise-600 dark:text-sunrise-400 truncate">
               {formattedMetric}
@@ -421,9 +419,9 @@ export function PodiumCard({ entry, rank, metric }) {
 
 export function RankRow({ entry, rank, metric }) {
   const formattedMetric =
-    metric === 'totalKm'
-      ? `${Number(entry.totalKm || 0).toFixed(1)} km`
-      : `${Number(entry.highestElevation || 0).toLocaleString()} masl`
+    metric === 'hikesCount'
+      ? `${Number(entry.hikesCount || 0)} ${Number(entry.hikesCount || 0) === 1 ? 'climb' : 'climbs'}`
+      : `${Number((entry.totalMasl ?? entry.highestElevation) || 0).toLocaleString()} masl`
 
   return (
     <tr className="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">

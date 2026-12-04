@@ -27,6 +27,8 @@ import {
   LayoutDashboard,
   ArrowRight,
   Award,
+  Coffee,
+  Search,
 } from 'lucide-react'
 import { FacebookIcon } from '../components/home/GuidesSection'
 import {
@@ -47,11 +49,15 @@ import {
   createMountain,
   updateMountain,
   deleteMountain,
+  getSponsors,
+  createSponsor,
+  updateSponsor,
+  deleteSponsor,
 } from '../lib/firestore'
 import { useMountains } from '../hooks/useMountains'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { formatMountainDuration, safeExternalUrl } from '../lib/constants'
+import { safeExternalUrl } from '../lib/constants'
 import { SPECIAL_COLLECTIBLE_BADGES } from '../lib/badges'
 import { PHILIPPINE_MOUNTAINS } from '../data/philippineMountains'
 import RoleBadge from '../components/ui/RoleBadge'
@@ -66,6 +72,7 @@ const TABS = [
   { id: 'users', label: 'Users', icon: Users },
   { id: 'mountains', label: 'Mountains', icon: Mountain },
   { id: 'leaderboard', label: 'Leaderboard', icon: BarChart3 },
+  { id: 'sponsors', label: 'Sponsors', icon: Coffee },
 ]
 
 const REGION_OPTIONS = [
@@ -129,6 +136,7 @@ export default function AdminDashboard() {
   const [guides, setGuides] = useState([])
   const [users, setUsers] = useState([])
   const [hikes, setHikes] = useState([])
+  const [sponsors, setSponsors] = useState([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
   const { mountains } = useMountains()
@@ -142,13 +150,20 @@ export default function AdminDashboard() {
   const [previewImageMountain, setPreviewImageMountain] = useState(null)
   const [badgeUserTarget, setBadgeUserTarget] = useState(null)
   const [selectedUserBadges, setSelectedUserBadges] = useState([])
+  const [sponsorModalOpen, setSponsorModalOpen] = useState(false)
+  const [editingSponsorId, setEditingSponsorId] = useState(null)
+  const [sponsorUid, setSponsorUid] = useState('')
+  const [sponsorName, setSponsorName] = useState('')
+  const [sponsorPhoto, setSponsorPhoto] = useState('')
+  const [sponsorAmount, setSponsorAmount] = useState('')
+  const [sponsorDate, setSponsorDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [sponsorUserSearch, setSponsorUserSearch] = useState('')
   const [mtnName, setMtnName] = useState('')
   const [mtnLocation, setMtnLocation] = useState('')
   const [mtnRegion, setMtnRegion] = useState('luzon')
   const [mtnRegionFilter, setMtnRegionFilter] = useState('all')
   const [mtnElevation, setMtnElevation] = useState('')
   const [mtnDifficulty, setMtnDifficulty] = useState('moderate')
-  const [mtnDuration, setMtnDuration] = useState('')
   const [mtnCover, setMtnCover] = useState('')
   const [mtnDesc, setMtnDesc] = useState('')
 
@@ -160,7 +175,6 @@ export default function AdminDashboard() {
     setMtnRegion('luzon')
     setMtnElevation('')
     setMtnDifficulty('moderate')
-    setMtnDuration('')
     setMtnCover('')
     setMtnDesc('')
   }
@@ -177,7 +191,6 @@ export default function AdminDashboard() {
     setMtnRegion(getMountainRegion(m) || 'luzon')
     setMtnElevation(m.elevation ? String(m.elevation) : '')
     setMtnDifficulty(m.difficulty || 'moderate')
-    setMtnDuration(m.avgDurationHours ? String(m.avgDurationHours) : '')
     setMtnCover(m.coverImage || '')
     setMtnDesc(m.description || '')
     setMountainModalOpen(true)
@@ -185,7 +198,7 @@ export default function AdminDashboard() {
 
   const [leaderboardRows, setLeaderboardRows] = useState([])
   const [leaderboardMountainId, setLeaderboardMountainId] = useState('all')
-  const [leaderboardMetric, setLeaderboardMetric] = useState('totalKm')
+  const [leaderboardMetric, setLeaderboardMetric] = useState('totalMasl')
   const [leaderboardLoading, setLeaderboardLoading] = useState(false)
   const [confirmConfig, setConfirmConfig] = useState(null)
   const [confirmBusy, setConfirmBusy] = useState(false)
@@ -208,22 +221,127 @@ export default function AdminDashboard() {
   const loadAllAdminData = useCallback(async () => {
     try {
       setLoading(true)
-      const [appList, gList, uList, hList] = await Promise.all([
+      const [appList, gList, uList, hList, sList] = await Promise.all([
         getAllGuideApplicationsForAdmin(),
         getAllGuidesForAdmin(),
         getAllUsers(),
         getAllHikesForAdmin(),
+        getSponsors().catch(() => []),
       ])
       setGuideApps(appList || [])
       setGuides(gList || [])
       setUsers(uList || [])
       setHikes(hList || [])
+      setSponsors(sList || [])
     } catch (err) {
       toast.error(err.message, 'Failed to Load Data')
     } finally {
       setLoading(false)
     }
   }, [toast])
+
+  const resetSponsorForm = () => {
+    setSponsorModalOpen(false)
+    setEditingSponsorId(null)
+    setSponsorUid('')
+    setSponsorName('')
+    setSponsorPhoto('')
+    setSponsorAmount('')
+    setSponsorDate(new Date().toISOString().slice(0, 10))
+    setSponsorUserSearch('')
+  }
+
+  const openAddSponsorModal = () => {
+    resetSponsorForm()
+    setSponsorModalOpen(true)
+  }
+
+  const openEditSponsorModal = (s) => {
+    setEditingSponsorId(s.fromBadgeOnly ? null : s.id)
+    setSponsorUid(s.uid || '')
+    setSponsorName(s.name || '')
+    setSponsorPhoto(s.photoURL || '')
+    setSponsorAmount(Number(s.amount) > 0 ? String(s.amount) : '')
+    setSponsorDate(s.date || new Date().toISOString().slice(0, 10))
+    setSponsorUserSearch('')
+    setSponsorModalOpen(true)
+  }
+
+  const handleSaveSponsor = async (e) => {
+    e.preventDefault()
+    if (!sponsorName.trim()) {
+      toast.error('Please enter a sponsor name or pick a user.', 'Sponsor Name Required')
+      return
+    }
+    const numericAmount = Number(sponsorAmount)
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      toast.error('Please enter a valid sponsorship amount.', 'Amount Required')
+      return
+    }
+    try {
+      setBusyId(editingSponsorId || 'save-sponsor')
+      const payload = {
+        uid: sponsorUid,
+        name: sponsorName.trim(),
+        photoURL: sponsorPhoto.trim(),
+        amount: numericAmount,
+        date: sponsorDate || new Date().toISOString().slice(0, 10),
+      }
+      if (editingSponsorId) {
+        await updateSponsor(editingSponsorId, payload)
+        toast.success(`Updated sponsor "${payload.name}".`, 'Sponsor Updated')
+      } else {
+        await createSponsor(payload)
+        toast.success(
+          sponsorUid
+            ? `Added "${payload.name}" and awarded Coffee Sponsor sticker!`
+            : `Added "${payload.name}" to Sponsors showcase!`,
+          'Sponsor Added'
+        )
+      }
+      resetSponsorForm()
+      await loadAllAdminData()
+    } catch (err) {
+      toast.error(err.message, 'Save Failed')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleDeleteSponsor = (s) => {
+    requestConfirm({
+      title: 'Remove Sponsor',
+      message: s.uid
+        ? `Remove "${s.name}" from Sponsors and revoke their Coffee Sponsor sticker?`
+        : `Remove "${s.name}" from the public Sponsors showcase?`,
+      confirmLabel: 'Remove',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          setBusyId(s.id)
+          if (!s.fromBadgeOnly) {
+            await deleteSponsor(s.id)
+          }
+          if (s.uid) {
+            const targetUser = users.find((u) => (u.uid || u.id) === s.uid)
+            const prevBadges = Array.isArray(targetUser?.badges) ? targetUser.badges : []
+            if (prevBadges.includes('coffee-sponsor')) {
+              await updateUserBadges(
+                s.uid,
+                prevBadges.filter((b) => b !== 'coffee-sponsor')
+              )
+            }
+          }
+          toast.info(`Removed "${s.name}" from Sponsors.`, 'Sponsor Removed')
+          await loadAllAdminData()
+        } catch (err) {
+          toast.error(err.message)
+        } finally {
+          setBusyId(null)
+        }
+      },
+    })
+  }
 
   useEffect(() => {
     loadAllAdminData()
@@ -423,8 +541,6 @@ export default function AdminDashboard() {
             region: mtnRegion,
             elevation: Number(mtnElevation) || 0,
             difficulty: mtnDifficulty,
-            durationLabel: '',
-            avgDurationHours: mtnDuration.trim() === '' ? null : Number(mtnDuration),
             coverImage: mtnCover.trim(),
             description: mtnDesc.trim(),
           }
@@ -1706,7 +1822,7 @@ export default function AdminDashboard() {
                                 {m.elevation} masl
                               </div>
                               <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 capitalize">
-                                {formatMountainDuration(m)} · {m.difficulty}
+                                {m.difficulty}
                               </div>
                             </td>
 
@@ -1798,8 +1914,8 @@ export default function AdminDashboard() {
                   onChange={(e) => setLeaderboardMetric(e.target.value)}
                   className="px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm"
                 >
-                  <option value="totalKm">Total Distance (km)</option>
-                  <option value="highestElevation">Highest Elevation (masl)</option>
+                  <option value="totalMasl">Total Elevation (Unique Peaks masl)</option>
+                  <option value="highestElevation">Highest Single Peak (masl)</option>
                   <option value="hikesCount">Verified Climbs</option>
                 </select>
 
@@ -1855,8 +1971,8 @@ export default function AdminDashboard() {
                       </div>
 
                       <span className="font-heading text-base font-bold text-sunrise-600 dark:text-sunrise-400 shrink-0">
-                        {leaderboardMetric === 'totalKm'
-                          ? `${Number(row.totalKm || 0).toFixed(1)} km`
+                        {leaderboardMetric === 'totalMasl'
+                          ? `${Number((row.totalMasl ?? row.highestElevation) || 0).toLocaleString()} masl`
                           : leaderboardMetric === 'highestElevation'
                             ? `${Number(row.highestElevation || 0).toLocaleString()} masl`
                             : `${row.hikesCount ?? 0} climbs`}
@@ -1867,8 +1983,325 @@ export default function AdminDashboard() {
               )}
             </div>
           )}
+
+          {/* TAB 7: COMMUNITY SPONSORS */}
+          {activeTab === 'sponsors' && (
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-semibold text-forest-950 dark:text-slate-100">
+                    {sponsors.length} {sponsors.length === 1 ? 'Sponsor' : 'Sponsors'}
+                  </span>
+                  <span className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 font-mono font-bold text-amber-700 dark:text-amber-300">
+                    Total: ₱
+                    {sponsors
+                      .reduce((sum, s) => sum + (Number(s.amount) || 0), 0)
+                      .toLocaleString('en-PH')}
+                  </span>
+                </div>
+
+                <Button size="sm" variant="primary" onClick={openAddSponsorModal}>
+                  <Plus className="h-4 w-4" />
+                  <span>Add Sponsor</span>
+                </Button>
+              </div>
+
+              <div className="card overflow-hidden">
+                {sponsors.length === 0 ? (
+                  <div className="p-10 text-center space-y-3">
+                    <Coffee className="h-8 w-8 text-amber-500 mx-auto" />
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      No sponsors added yet. Add your first community supporter to showcase them on /sponsors.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <th className="py-3 px-4">Sponsor</th>
+                          <th className="py-3 px-4">Amount</th>
+                          <th className="py-3 px-4">Date</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800 text-sm">
+                        {sponsors.map((s) => (
+                          <tr
+                            key={s.id}
+                            className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors"
+                          >
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              <div className="flex items-center gap-3">
+                                {s.photoURL ? (
+                                  <img
+                                    src={s.photoURL}
+                                    alt={s.name}
+                                    className="w-9 h-9 rounded-full object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-9 h-9 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                    <Coffee className="h-4 w-4" />
+                                  </div>
+                                )}
+                                <div>
+                                  {s.uid ? (
+                                    <Link
+                                      to={`/hikers/${s.uid}`}
+                                      className="font-semibold text-forest-950 dark:text-slate-100 hover:text-sunrise-500 transition-colors"
+                                    >
+                                      {s.name}
+                                    </Link>
+                                  ) : (
+                                    <span className="font-semibold text-forest-950 dark:text-slate-100">
+                                      {s.name}
+                                    </span>
+                                  )}
+                                  <p className="text-[11px] text-slate-400">
+                                    {s.uid ? 'Linked Hiker Account' : 'Guest Sponsor'}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4 whitespace-nowrap font-mono font-bold text-amber-600 dark:text-amber-400">
+                              {Number(s.amount) > 0
+                                ? `₱${Number(s.amount).toLocaleString('en-PH')}`
+                                : '—'}
+                            </td>
+
+                            <td className="py-3.5 px-4 whitespace-nowrap text-xs font-mono text-slate-500 dark:text-slate-400">
+                              {s.date || '—'}
+                            </td>
+
+                            <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditSponsorModal(s)}
+                                  className="p-2 rounded-lg text-slate-500 hover:text-sunrise-600 hover:bg-sunrise-500/10 transition-colors cursor-pointer"
+                                  title="Edit sponsor"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyId === s.id}
+                                  onClick={() => handleDeleteSponsor(s)}
+                                  className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                                  title="Remove sponsor"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Add / Edit Sponsor Modal */}
+      {sponsorModalOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={resetSponsorForm}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-sponsor-modal-title"
+        >
+          <div
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <h2
+                id="admin-sponsor-modal-title"
+                className="font-heading text-lg font-bold text-forest-950 dark:text-slate-50 flex items-center gap-2"
+              >
+                <Coffee className="h-4 w-4 text-amber-500" />
+                <span>{editingSponsorId ? 'Edit Sponsor' : 'Add Community Sponsor'}</span>
+              </h2>
+              <button
+                type="button"
+                onClick={resetSponsorForm}
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                aria-label="Close sponsor dialog"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSponsor} className="p-6 space-y-4 overflow-y-auto">
+              {/* Optional: Link to existing SummitLog user */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Link Registered User (Optional)
+                </label>
+                {sponsorUid ? (
+                  <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {sponsorPhoto && (
+                        <img
+                          src={sponsorPhoto}
+                          alt={sponsorName}
+                          className="w-8 h-8 rounded-full object-cover shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-forest-950 dark:text-slate-100 truncate">
+                          {sponsorName}
+                        </p>
+                        <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                          Will auto-award Coffee Sponsor sticker
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSponsorUid('')
+                        setSponsorPhoto('')
+                      }}
+                      className="text-xs font-semibold text-slate-500 hover:text-rose-600 px-2 py-1 cursor-pointer"
+                    >
+                      Unlink
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={sponsorUserSearch}
+                        onChange={(e) => setSponsorUserSearch(e.target.value)}
+                        placeholder="Search registered hiker by name or email..."
+                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm"
+                      />
+                    </div>
+                    {sponsorUserSearch.trim() && (() => {
+                      const q = sponsorUserSearch.trim().toLowerCase()
+                      const matches = users
+                        .filter((u) =>
+                          `${u.displayName || ''} ${u.email || ''}`.toLowerCase().includes(q)
+                        )
+                        .slice(0, 5)
+                      return (
+                        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden shadow-sm">
+                          {matches.length === 0 ? (
+                            <p className="px-3 py-2 text-xs text-slate-500">
+                              No matching user found. You can still type their name below.
+                            </p>
+                          ) : (
+                            matches.map((u) => {
+                              const uid = u.uid || u.id
+                              return (
+                                <button
+                                  key={uid}
+                                  type="button"
+                                  onClick={() => {
+                                    setSponsorUid(uid)
+                                    setSponsorName(u.displayName || 'Hiker')
+                                    setSponsorPhoto(u.photoURL || '')
+                                    setSponsorUserSearch('')
+                                  }}
+                                  className="w-full px-3 py-2 text-left text-xs flex items-center gap-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                >
+                                  <img
+                                    src={
+                                      u.photoURL ||
+                                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${uid}`
+                                    }
+                                    alt={u.displayName}
+                                    className="w-7 h-7 rounded-full object-cover shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-forest-950 dark:text-slate-100 truncate">
+                                      {u.displayName || 'Hiker'}
+                                    </p>
+                                    <p className="text-[11px] text-slate-400 truncate">
+                                      {u.email}
+                                    </p>
+                                  </div>
+                                </button>
+                              )
+                            })
+                          )}
+                        </div>
+                      )
+                    })()}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    Display Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={sponsorName}
+                    onChange={(e) => setSponsorName(e.target.value)}
+                    placeholder="e.g. Juan Dela Cruz"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    Amount (PHP) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    step="any"
+                    value={sponsorAmount}
+                    onChange={(e) => setSponsorAmount(e.target.value)}
+                    placeholder="e.g. 500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                  Date
+                </label>
+                <input
+                  type="date"
+                  value={sponsorDate}
+                  onChange={(e) => setSponsorDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <Button type="button" size="sm" variant="outline" onClick={resetSponsorForm}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="primary"
+                  loading={busyId === (editingSponsorId || 'save-sponsor')}
+                >
+                  <Check className="h-4 w-4" />
+                  <span>{editingSponsorId ? 'Update Sponsor' : 'Save Sponsor'}</span>
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add / Edit Mountain Popup Modal */}
       {mountainModalOpen && (
@@ -1951,7 +2384,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                     Elevation (MASL)
@@ -1962,20 +2395,6 @@ export default function AdminDashboard() {
                     placeholder="1500"
                     value={mtnElevation}
                     onChange={(e) => setMtnElevation(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                    Time (Hours)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0.5"
-                    placeholder="Optional"
-                    value={mtnDuration}
-                    onChange={(e) => setMtnDuration(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm"
                   />
                 </div>
@@ -2150,7 +2569,7 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            <div className="p-5 space-y-2.5">
+            <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[60vh] overflow-y-auto">
               {SPECIAL_COLLECTIBLE_BADGES.map((badge) => {
                 const Icon = badge.icon
                 const active = selectedUserBadges.includes(badge.id)

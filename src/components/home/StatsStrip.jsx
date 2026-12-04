@@ -15,10 +15,10 @@ export default function StatsStrip() {
     },
     {
       icon: Flame,
-      label: 'Distance',
-      value: Number(stats.totalKm || 0).toLocaleString(),
-      unit: 'km',
-      caption: 'Verified logs',
+      label: 'Elevation',
+      value: Number(stats.totalMasl || 0).toLocaleString(),
+      unit: 'masl',
+      caption: 'Verified summits',
       badgeClass: 'bg-sunrise-500/10 text-sunrise-600 dark:text-sunrise-400',
     },
     {

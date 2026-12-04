@@ -33,6 +33,7 @@ const NAV_LINKS = [
   { path: '/mountains', label: 'Mountains' },
   { path: '/leaderboard', label: 'Leaderboard' },
   { path: '/guides', label: 'Guides' },
+  { path: '/sponsors', label: 'Sponsors' },
   { path: '/buy-me-a-coffee', label: 'Buy Me a Coffee', isSupport: true },
 ]
 

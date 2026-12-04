@@ -4,7 +4,6 @@ import {
   Plus,
   Crown,
   ShieldCheck,
-  Compass,
   Mountain,
   ArrowUpRight,
   ArrowLeft,
@@ -82,6 +81,7 @@ export default function Profile() {
 
   const [climbModalOpen, setClimbModalOpen] = useState(false)
   const [shareModalOpen, setShareModalOpen] = useState(false)
+  const [activeSticker, setActiveSticker] = useState(null)
   const [canClaimSuperAdmin, setCanClaimSuperAdmin] = useState(false)
   const [roleUpdating, setRoleUpdating] = useState(false)
   const [hikeFilter, setHikeFilter] = useState('all')
@@ -205,14 +205,23 @@ export default function Profile() {
     approvedHikes.map((h) => h.mountainId || h.mountainName).filter(Boolean)
   ).size
 
+  const topPeakMasl = mountains.reduce(
+    (max, m) => Math.max(max, Number(m.elevation) || 0),
+    2954
+  )
+
   const badges = getHikerBadges({
+    totalKm,
     highestElevation,
     verifiedCount,
     uniqueMountainsCount,
+    topPeakMasl,
     role: profileRole,
     customBadges: profileData.badges || [],
   })
   const unlockedBadges = badges.filter((b) => b.unlocked)
+  const specialUnlockedBadges = unlockedBadges.filter((b) => b.isSpecial)
+  const hikeUnlockedBadges = unlockedBadges.filter((b) => !b.isSpecial)
 
   // Public visitors only see verified climbs; account owner can filter all statuses
   const visibleHikes = isOwnProfile
@@ -344,35 +353,94 @@ export default function Profile() {
                   <div className="rounded-xl p-4 bg-slate-50 dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-800 text-center">
                     <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                       {isOwnProfile
-                        ? 'No stickers collected yet. Log verified climbs or support SummitLog to unlock collectible stickers.'
-                        : 'No achievement stickers collected yet.'}
+                        ? 'No badges unlocked yet. Log verified climbs or support SummitLog to earn badges.'
+                        : 'No badges unlocked yet.'}
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    {unlockedBadges.map((badge, idx) => {
-                      const BadgeIcon = badge.icon
-                      return (
-                        <div
-                          key={badge.id}
-                          title={`${badge.name} — ${badge.requirement}`}
-                          className={`sticker-badge sticker-badge-unlocked ${badge.tilt} rounded-2xl p-3 bg-gradient-to-br ${badge.gradient} text-white ring-2 ring-white/90 dark:ring-slate-900 shadow-lg ${badge.glow} flex flex-col items-center text-center select-none cursor-default`}
-                        >
-                          <div
-                            className="sticker-medal-float w-9 h-9 rounded-full bg-white/20 backdrop-blur-sm border border-white/40 flex items-center justify-center mb-2 shadow-inner"
-                            style={{ animationDelay: `${idx * 0.25}s` }}
-                          >
-                            <BadgeIcon className="h-4 w-4 text-white drop-shadow" />
-                          </div>
-                          <span className="font-heading text-xs font-bold leading-tight drop-shadow-sm">
-                            {badge.name}
-                          </span>
-                          <span className="mt-1 px-2 py-0.5 rounded-full bg-black/20 text-[10px] font-mono font-medium text-white/95">
-                            {badge.requirement}
-                          </span>
+                  <div className="space-y-3.5">
+                    {/* Exclusive Awarded Collectibles — Rare Obsidian & Gold Foil */}
+                    {specialUnlockedBadges.length > 0 && (
+                      <div className="space-y-2">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.9)]" />
+                          <span>Special Collectibles</span>
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {specialUnlockedBadges.map((badge) => {
+                            const BadgeIcon = badge.icon
+                            return (
+                              <button
+                                key={badge.id}
+                                type="button"
+                                onClick={() => setActiveSticker(badge)}
+                                title={`${badge.name} — ${badge.requirement}`}
+                                className="group/rare relative p-[1.5px] rounded-xl bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 shadow-[0_4px_14px_-4px_rgba(245,158,11,0.45)] hover:shadow-[0_6px_20px_-4px_rgba(245,158,11,0.65)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-amber-400"
+                              >
+                                <span className="collectible-rare flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-[10.5px] bg-gradient-to-br from-slate-900 via-slate-950 to-forest-950 text-white">
+                                  <span
+                                    className={`w-6 h-6 rounded-lg bg-gradient-to-br ${badge.gradient} text-white flex items-center justify-center shrink-0 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55)] ring-1 ring-amber-200/40`}
+                                  >
+                                    <BadgeIcon className="h-3.5 w-3.5 drop-shadow-xs" aria-hidden="true" />
+                                  </span>
+                                  <span className="flex flex-col items-start text-left leading-none">
+                                    <span className="font-heading text-xs font-bold tracking-tight bg-gradient-to-r from-amber-100 via-white to-amber-200 bg-clip-text text-transparent whitespace-nowrap">
+                                      {badge.name}
+                                    </span>
+                                    <span className="text-[9px] font-medium tracking-wide text-amber-200/75 mt-0.5">
+                                      {badge.requirement}
+                                    </span>
+                                  </span>
+                                </span>
+                              </button>
+                            )
+                          })}
                         </div>
-                      )
-                    })}
+                      </div>
+                    )}
+
+                    {/* Climb Achievements (Hike-Only) */}
+                    {hikeUnlockedBadges.length > 0 && (
+                      <div className="space-y-1.5">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                          Climb Achievements
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {hikeUnlockedBadges.map((badge) => {
+                            const BadgeIcon = badge.icon
+                            const isCrownPeak = badge.id === 'highest-peak-conqueror'
+                            return (
+                              <button
+                                key={badge.id}
+                                type="button"
+                                onClick={() => setActiveSticker(badge)}
+                                title={`${badge.name} — ${badge.requirement}`}
+                                className={`inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full transition-all duration-150 cursor-pointer active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-sunrise-500/40 ${
+                                  isCrownPeak
+                                    ? 'bg-forest-950 dark:bg-slate-800 border border-amber-400/70 text-white shadow-sm'
+                                    : 'bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600 shadow-xs hover:shadow-sm'
+                                }`}
+                              >
+                                <span
+                                  className={`w-6 h-6 rounded-full bg-gradient-to-br ${badge.gradient} text-white flex items-center justify-center shrink-0 shadow-xs ring-1 ring-black/5`}
+                                >
+                                  <BadgeIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                                </span>
+                                <span
+                                  className={`font-heading text-xs font-semibold whitespace-nowrap ${
+                                    isCrownPeak
+                                      ? 'text-amber-200'
+                                      : 'text-forest-950 dark:text-slate-100'
+                                  }`}
+                                >
+                                  {badge.name}
+                                </span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -639,13 +707,7 @@ export default function Profile() {
           {/* Right Column: Stats Overview & Organized Climb History */}
           <main className="lg:col-span-8 space-y-6">
             {/* Verified Stats Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <StatTile
-                icon={Compass}
-                label="Verified Distance"
-                value={`${totalKm.toFixed(1)} km`}
-                accent="text-sunrise-500 bg-sunrise-500/10"
-              />
+            <div className="grid grid-cols-2 gap-4">
               <StatTile
                 icon={Mountain}
                 label="Highest Peak"
@@ -794,9 +856,6 @@ export default function Profile() {
 
                         <div className="flex items-center gap-4 text-sm font-mono font-semibold shrink-0">
                           <span className="text-sunrise-600 dark:text-sunrise-400">
-                            {Number(hike.distanceKm || 0).toFixed(1)} km
-                          </span>
-                          <span className="text-slate-600 dark:text-slate-300">
                             {Number(hike.maxElevation || 0).toLocaleString()} masl
                           </span>
                         </div>
@@ -820,11 +879,61 @@ export default function Profile() {
         uid={targetUid}
         displayName={profileData.displayName}
         photoURL={profileData.photoURL}
-        totalKm={totalKm}
+        totalMasl={Number((profileData.totalMasl ?? highestElevation) || 0)}
         highestElevation={highestElevation}
         verifiedCount={verifiedCount}
         unlockedBadges={unlockedBadges}
       />
+
+      {/* Interactive Sticker Inspect Popup */}
+      {activeSticker && (() => {
+        const ActiveIcon = activeSticker.icon
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setActiveSticker(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${activeSticker.name} sticker details`}
+          >
+            <div
+              className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl max-w-xs w-full p-6 text-center space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setActiveSticker(null)}
+                aria-label="Close sticker preview"
+                className="absolute top-3.5 right-3.5 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              <div className="pt-2 flex justify-center">
+                <div
+                  className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${activeSticker.gradient} text-white shadow-lg flex items-center justify-center ring-4 ring-slate-100 dark:ring-slate-800`}
+                >
+                  <ActiveIcon className="h-7 w-7 text-white" aria-hidden="true" />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-mono font-semibold">
+                  {activeSticker.requirement}
+                </span>
+                <h3 className="font-display text-lg font-bold text-forest-950 dark:text-slate-50">
+                  {activeSticker.name}
+                </h3>
+                {activeSticker.description && (
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {activeSticker.description}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }

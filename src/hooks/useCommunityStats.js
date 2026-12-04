@@ -4,6 +4,7 @@ import { getCommunityStats, getCommunityHikers } from '../lib/firestore'
 const DEFAULT_STATS = {
   mountainsCount: 0,
   totalKm: 0,
+  totalMasl: 0,
   hikersCount: 0,
   totalMembersCount: 0,
   guidesCount: 0,

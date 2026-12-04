@@ -72,6 +72,11 @@ export default function Footer() {
             <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Support & Legal</h4>
             <ul className="space-y-3 text-sm text-slate-400">
               <li>
+                <Link to="/sponsors" className="hover:text-sunrise-400 transition-colors">
+                  Community Sponsors
+                </Link>
+              </li>
+              <li>
                 <Link to="/buy-me-a-coffee" className="hover:text-sunrise-400 transition-colors">
                   Buy Me a Coffee
                 </Link>

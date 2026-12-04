@@ -37,7 +37,7 @@ export default function RecentClimbsSection({ onOpenLogClimb }) {
               className="btn btn-primary self-start md:self-auto shrink-0"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Log Your Climb</span>
+              <span>Log Your Adventure</span>
             </button>
           </div>
 
@@ -111,11 +111,8 @@ export default function RecentClimbsSection({ onOpenLogClimb }) {
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-xs font-semibold">
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-end text-xs font-mono font-semibold">
                     <span className="text-sunrise-600 dark:text-sunrise-400">
-                      +{Number(climb.distanceKm || 0).toFixed(1)} km
-                    </span>
-                    <span className="text-slate-600 dark:text-slate-300">
                       {Number(climb.maxElevation || 0).toLocaleString()} masl
                     </span>
                   </div>
