@@ -1,0 +1,864 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  writeBatch,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore'
+import { db } from './firebase'
+
+export const COLLECTIONS = {
+  USERS: 'users',
+  MOUNTAINS: 'mountains',
+  HIKES: 'hikes',
+  GUIDES: 'guides',
+  GUIDE_APPLICATIONS: 'guideApplications',
+  LEADERBOARDS: 'leaderboards',
+}
+
+export function normalizeRole(role) {
+  if (role === 'superadmin' || role === 'admin') return 'superadmin'
+  if (role === 'tourguide' || role === 'guide') return 'tourguide'
+  return 'hiker'
+}
+
+export function normalizeEmailKey(email) {
+  return String(email || '').trim().toLowerCase()
+}
+
+export function notifyDataUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('summitlog:data-updated'))
+  }
+}
+
+export const convertTimestamps = (data) => {
+  if (!data) return data
+  const converted = { ...data }
+  for (const key of Object.keys(converted)) {
+    if (converted[key] instanceof Timestamp) {
+      converted[key] = converted[key].toDate()
+    }
+  }
+  return converted
+}
+
+// ===== TOUR GUIDE PRE-LOGIN EMAIL + FACEBOOK VERIFICATION =====
+export const submitGuideVerificationRequest = async ({
+  email,
+  name,
+  facebookUrl,
+  mountain,
+  notes,
+}) => {
+  const emailKey = normalizeEmailKey(email)
+  if (!emailKey || !emailKey.includes('@')) {
+    throw new Error('Please enter a valid Google email address.')
+  }
+  if (!facebookUrl || !facebookUrl.trim().startsWith('http')) {
+    throw new Error('Please provide your Facebook Page or Personal Profile URL.')
+  }
+
+  const docRef = doc(db, COLLECTIONS.GUIDE_APPLICATIONS, emailKey)
+  const existingSnap = await getDoc(docRef)
+  if (existingSnap.exists() && existingSnap.data()?.status === 'approved') {
+    return { id: emailKey, ...convertTimestamps(existingSnap.data()), alreadyApproved: true }
+  }
+
+  const payload = {
+    email: emailKey,
+    name: name?.trim() || 'Tour Guide Applicant',
+    facebookUrl: facebookUrl.trim(),
+    mountain: mountain?.trim() || '',
+    notes: notes?.trim() || '',
+    status: 'pending',
+    submittedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }
+
+  await setDoc(docRef, payload, { merge: true })
+  notifyDataUpdated()
+  return { id: emailKey, ...payload }
+}
+
+export const getGuideApplicationByEmail = async (email) => {
+  const emailKey = normalizeEmailKey(email)
+  if (!emailKey) return null
+  const docRef = doc(db, COLLECTIONS.GUIDE_APPLICATIONS, emailKey)
+  const snap = await getDoc(docRef)
+  if (!snap.exists()) return null
+  return { id: snap.id, ...convertTimestamps(snap.data()) }
+}
+
+export const getAllGuideApplicationsForAdmin = async () => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.GUIDE_APPLICATIONS))
+  const order = { pending: 0, approved: 1, rejected: 2 }
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .sort((a, b) => (order[a.status || 'pending'] ?? 0) - (order[b.status || 'pending'] ?? 0))
+}
+
+// Superadmin confirms (or pre-approves) a Tour Guide's email after matching their Facebook page!
+export const reviewGuideEmailApplication = async (email, decision, extra = {}) => {
+  const emailKey = normalizeEmailKey(email)
+  if (!emailKey) throw new Error('Valid email is required.')
+
+  const docRef = doc(db, COLLECTIONS.GUIDE_APPLICATIONS, emailKey)
+  await setDoc(
+    docRef,
+    {
+      email: emailKey,
+      ...(extra.name ? { name: extra.name.trim() } : {}),
+      ...(extra.facebookUrl ? { facebookUrl: extra.facebookUrl.trim() } : {}),
+      ...(extra.mountain ? { mountain: extra.mountain.trim() } : {}),
+      status: decision, // 'approved' | 'rejected'
+      reviewedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
+
+  // If a user with this Google email already exists in users, sync their role immediately!
+  const usersQuery = query(collection(db, COLLECTIONS.USERS), where('email', '==', emailKey))
+  const matchingUsers = await getDocs(usersQuery)
+  for (const userDoc of matchingUsers.docs) {
+    const currentRole = normalizeRole(userDoc.data()?.role)
+    if (currentRole !== 'superadmin') {
+      await updateUserRole(userDoc.id, decision === 'approved' ? 'tourguide' : 'hiker')
+    }
+  }
+
+  // Also check case-insensitive email match across users
+  const allUsersSnap = await getDocs(collection(db, COLLECTIONS.USERS))
+  for (const userDoc of allUsersSnap.docs) {
+    const uData = userDoc.data()
+    if (normalizeEmailKey(uData?.email) === emailKey && normalizeRole(uData?.role) !== 'superadmin') {
+      await updateUserRole(userDoc.id, decision === 'approved' ? 'tourguide' : 'hiker')
+    }
+  }
+
+  notifyDataUpdated()
+}
+
+export const deleteGuideApplication = async (email) => {
+  const emailKey = normalizeEmailKey(email)
+  if (!emailKey) return
+  await deleteDoc(doc(db, COLLECTIONS.GUIDE_APPLICATIONS, emailKey))
+  notifyDataUpdated()
+}
+
+// ===== MOUNTAINS =====
+export const getMountains = async () => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.MOUNTAINS))
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .filter((m) => m.isActive !== false)
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+}
+
+export const getMountain = async (mountainId) => {
+  const docRef = doc(db, COLLECTIONS.MOUNTAINS, mountainId)
+  const snapshot = await getDoc(docRef)
+  if (!snapshot.exists()) return null
+  return { id: snapshot.id, ...convertTimestamps(snapshot.data()) }
+}
+
+export const createMountain = async (mountainData) => {
+  const slug =
+    mountainData.id ||
+    mountainData.name
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')
+  const docRef = slug
+    ? doc(db, COLLECTIONS.MOUNTAINS, slug)
+    : doc(collection(db, COLLECTIONS.MOUNTAINS))
+  await setDoc(docRef, {
+    ...mountainData,
+    isActive: true,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+  notifyDataUpdated()
+  return docRef.id
+}
+
+export const updateMountain = async (mountainId, data) => {
+  const docRef = doc(db, COLLECTIONS.MOUNTAINS, mountainId)
+  await updateDoc(docRef, {
+    ...data,
+    updatedAt: serverTimestamp(),
+  })
+  notifyDataUpdated()
+}
+
+export const deleteMountain = async (mountainId) => {
+  const docRef = doc(db, COLLECTIONS.MOUNTAINS, mountainId)
+  await deleteDoc(docRef)
+  notifyDataUpdated()
+}
+
+// ===== TOUR GUIDE SHOWCASE =====
+export const getGuides = async () => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.GUIDES))
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .filter((g) => g.status === 'approved' || (!g.status && g.isFeatured === true))
+    .sort((a, b) => (b.rating || 5) - (a.rating || 5))
+}
+
+export const getAllGuides = async () => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.GUIDES))
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .filter((g) => g.status === 'approved' || !g.status)
+    .sort((a, b) => (b.rating || 5) - (a.rating || 5))
+}
+
+export const getGuidesByMountain = async (mountainId) => {
+  const allApproved = await getAllGuides()
+  return allApproved.filter((g) => g.mountainIds?.includes(mountainId))
+}
+
+export const getMyGuideShowcase = async (uid) => {
+  const docRef = doc(db, COLLECTIONS.GUIDES, uid)
+  const snapshot = await getDoc(docRef)
+  if (!snapshot.exists()) return null
+  return { id: snapshot.id, ...convertTimestamps(snapshot.data()) }
+}
+
+export const upsertMyGuideShowcase = async (uid, guideData) => {
+  const docRef = doc(db, COLLECTIONS.GUIDES, uid)
+  const existing = await getDoc(docRef)
+  const prev = existing.exists() ? existing.data() : {}
+
+  const payload = {
+    uid,
+    name: guideData.name?.trim() || 'Tour Guide',
+    photoURL: guideData.photoURL?.trim() || prev.photoURL || '',
+    bio: guideData.bio?.trim() || '',
+    mountain: guideData.mountain?.trim() || '',
+    mountainIds: Array.isArray(guideData.mountainIds) ? guideData.mountainIds : [],
+    experience: Number(guideData.experience) || 1,
+    specialties: Array.isArray(guideData.specialties) ? guideData.specialties : [],
+    facebookUrl: guideData.facebookUrl?.trim() || '',
+    phone: guideData.phone?.trim() || '',
+    email: guideData.email?.trim() || '',
+    rating: typeof prev.rating === 'number' ? prev.rating : 0,
+    reviewsCount: typeof prev.reviewsCount === 'number' ? prev.reviewsCount : 0,
+    status: 'pending',
+    isFeatured: false,
+    createdAt: prev.createdAt || serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }
+
+  await setDoc(docRef, payload, { merge: true })
+  notifyDataUpdated()
+  return { id: uid, ...payload }
+}
+
+export const getAllGuidesForAdmin = async () => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.GUIDES))
+  const statusOrder = { pending: 0, approved: 1, rejected: 2 }
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .sort((a, b) => (statusOrder[a.status || 'approved'] ?? 1) - (statusOrder[b.status || 'approved'] ?? 1))
+}
+
+export const reviewGuideShowcase = async (guideId, decision) => {
+  const docRef = doc(db, COLLECTIONS.GUIDES, guideId)
+  await updateDoc(docRef, {
+    status: decision,
+    isFeatured: decision === 'approved',
+    reviewedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+  notifyDataUpdated()
+}
+
+export const deleteGuide = async (guideId) => {
+  const docRef = doc(db, COLLECTIONS.GUIDES, guideId)
+  await deleteDoc(docRef)
+  notifyDataUpdated()
+}
+
+// ===== REAL HIKER GUIDE REVIEWS & RATINGS =====
+export const getGuideReviews = async (guideId) => {
+  if (!guideId) return []
+  const reviewsRef = collection(db, COLLECTIONS.GUIDES, guideId, 'reviews')
+  const snapshot = await getDocs(reviewsRef)
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .sort((a, b) => {
+      const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0
+      const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0
+      return timeB - timeA
+    })
+}
+
+export const recalculateGuideRating = async (guideId) => {
+  const reviews = await getGuideReviews(guideId)
+  const reviewsCount = reviews.length
+  const rating =
+    reviewsCount > 0
+      ? Number(
+          (
+            reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviewsCount
+          ).toFixed(1)
+        )
+      : 0
+
+  await updateDoc(doc(db, COLLECTIONS.GUIDES, guideId), {
+    rating,
+    reviewsCount,
+  })
+  notifyDataUpdated()
+  return { rating, reviewsCount, reviews }
+}
+
+export const submitGuideReview = async (guideId, reviewer, { rating, comment = '' }) => {
+  if (!guideId || !reviewer?.uid) {
+    throw new Error('Please sign in to submit a rating.')
+  }
+  if (guideId === reviewer.uid) {
+    throw new Error('You cannot rate your own Tour Guide profile.')
+  }
+  const numericRating = Math.round(Number(rating))
+  if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+    throw new Error('Please choose a star rating from 1 to 5.')
+  }
+
+  const reviewRef = doc(db, COLLECTIONS.GUIDES, guideId, 'reviews', reviewer.uid)
+  const existing = await getDoc(reviewRef)
+  await setDoc(
+    reviewRef,
+    {
+      uid: reviewer.uid,
+      userName: reviewer.displayName || 'Hiker',
+      userPhoto: reviewer.photoURL || '',
+      rating: numericRating,
+      comment: String(comment || '').trim().slice(0, 300),
+      createdAt: existing.exists() ? existing.data().createdAt || serverTimestamp() : serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
+
+  return recalculateGuideRating(guideId)
+}
+
+export const deleteGuideReview = async (guideId, reviewerUid) => {
+  if (!guideId || !reviewerUid) return { rating: 0, reviewsCount: 0, reviews: [] }
+  await deleteDoc(doc(db, COLLECTIONS.GUIDES, guideId, 'reviews', reviewerUid))
+  return recalculateGuideRating(guideId)
+}
+
+// ===== USERS & ROLES =====
+export const getUser = async (uid) => {
+  const docRef = doc(db, COLLECTIONS.USERS, uid)
+  const snapshot = await getDoc(docRef)
+  if (!snapshot.exists()) return null
+  const data = convertTimestamps(snapshot.data())
+  return { id: snapshot.id, ...data, role: normalizeRole(data.role) }
+}
+
+export const createUser = async (uid, userData) => {
+  const superAdminEmail = normalizeEmailKey(import.meta.env.VITE_SUPERADMIN_EMAIL)
+  const userEmail = normalizeEmailKey(userData.email)
+
+  // Check if this Google email was already confirmed as a Tour Guide by Superadmin!
+  let confirmedGuide = false
+  if (userEmail) {
+    try {
+      const guideApp = await getGuideApplicationByEmail(userEmail)
+      confirmedGuide = guideApp?.status === 'approved'
+    } catch {
+      confirmedGuide = false
+    }
+  }
+
+  const initialRole =
+    superAdminEmail && userEmail === superAdminEmail
+      ? 'superadmin'
+      : confirmedGuide
+        ? 'tourguide'
+        : 'hiker'
+
+  const docRef = doc(db, COLLECTIONS.USERS, uid)
+  const payload = {
+    uid,
+    displayName: userData.displayName || 'Hiker',
+    photoURL: userData.photoURL || '',
+    email: userEmail || userData.email || '',
+    bio: userData.bio || '',
+    role: initialRole,
+    totalKm: 0,
+    highestElevation: 0,
+    hikesCount: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }
+  await setDoc(docRef, payload, { merge: true })
+  return payload
+}
+
+export const updateUser = async (uid, data) => {
+  const docRef = doc(db, COLLECTIONS.USERS, uid)
+  await setDoc(
+    docRef,
+    {
+      ...data,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
+  notifyDataUpdated()
+}
+
+export const getAllUsers = async () => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.USERS))
+  return snapshot.docs
+    .map((d) => {
+      const data = convertTimestamps(d.data())
+      return { id: d.id, uid: d.id, ...data, role: normalizeRole(data.role) }
+    })
+    .sort((a, b) => (a.displayName || '').localeCompare(b.displayName || ''))
+}
+
+export const hasAnySuperAdmin = async () => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.USERS))
+  return snapshot.docs.some((d) => normalizeRole(d.data()?.role) === 'superadmin')
+}
+
+export const updateUserBadges = async (uid, badges = []) => {
+  const cleanBadges = Array.from(
+    new Set((Array.isArray(badges) ? badges : []).map((b) => String(b).trim()).filter(Boolean))
+  )
+  const userRef = doc(db, COLLECTIONS.USERS, uid)
+  await setDoc(
+    userRef,
+    {
+      badges: cleanBadges,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
+  notifyDataUpdated()
+  return cleanBadges
+}
+
+export const updateUserRole = async (uid, newRole) => {
+  const normalized = normalizeRole(newRole)
+  const userRef = doc(db, COLLECTIONS.USERS, uid)
+  await setDoc(
+    userRef,
+    {
+      role: normalized,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
+
+  try {
+    const lbRef = doc(db, COLLECTIONS.LEADERBOARDS, 'all', 'entries', uid)
+    const lbSnap = await getDoc(lbRef)
+    if (lbSnap.exists()) {
+      await setDoc(lbRef, { role: normalized, updatedAt: serverTimestamp() }, { merge: true })
+    }
+  } catch {
+    // Ignore when non-superadmin syncs own confirmed guide role
+  }
+  notifyDataUpdated()
+  return normalized
+}
+
+// ===== ANTI-CHEAT CLIMB LOGS & VERIFIED LEADERBOARD =====
+export function validateClimbAntiCheat(climbInput, selectedMountain, existingUserHikes = []) {
+  const distanceKm = Number(climbInput.distanceKm) || 0
+  const maxElevation = Number(climbInput.maxElevation) || 0
+  const durationHours = Number(climbInput.durationHours) || 0
+  const today = new Date().toISOString().slice(0, 10)
+
+  if (!climbInput.date || climbInput.date > today) {
+    return 'Climb date cannot be in the future.'
+  }
+  if (!climbInput.proofUrl || !climbInput.proofUrl.trim().startsWith('http')) {
+    return 'Please attach a valid Proof Link (Facebook climb post, Strava activity, or summit photo URL) for verification.'
+  }
+  if (distanceKm < 0.5 || distanceKm > 120) {
+    return 'Trail distance must be between 0.5 km and 120 km for a single climb log.'
+  }
+  if (durationHours < 0.5 || durationHours > 168) {
+    return 'Climb duration must be between 0.5 hours and 168 hours.'
+  }
+
+  // Pace check: > 12 km/h sustained mountain hiking speed is flagged/blocked as unrealistic
+  const avgSpeedKmh = distanceKm / durationHours
+  if (avgSpeedKmh > 12) {
+    return `Unrealistic mountain pace (${avgSpeedKmh.toFixed(1)} km/h). Please check your distance and duration.`
+  }
+
+  // Summit cap check: cannot log higher than mountain's actual summit (+50m GPS tolerance)
+  if (selectedMountain?.elevation && maxElevation > selectedMountain.elevation + 50) {
+    return `Max elevation (${maxElevation} masl) exceeds ${selectedMountain.name}'s summit (${selectedMountain.elevation} masl).`
+  }
+
+  // Duplicate same-day mountain submission check
+  const duplicate = existingUserHikes.some(
+    (h) =>
+      h.mountainId === climbInput.mountainId &&
+      h.date === climbInput.date &&
+      h.status !== 'rejected'
+  )
+  if (duplicate) {
+    return `You already submitted a climb for ${selectedMountain?.name || 'this mountain'} on ${climbInput.date}.`
+  }
+
+  return null
+}
+
+export const getUserHikes = async (uid, { approvedOnly = false } = {}) => {
+  const constraints = [where('uid', '==', uid)]
+  if (approvedOnly) {
+    constraints.push(where('status', '==', 'approved'))
+  }
+  const q = query(collection(db, COLLECTIONS.HIKES), ...constraints)
+  const snapshot = await getDocs(q)
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+}
+
+export const getAllHikesForAdmin = async () => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.HIKES))
+  const order = { pending: 0, approved: 1, rejected: 2 }
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .sort((a, b) => {
+      const sDiff = (order[a.status || 'pending'] ?? 0) - (order[b.status || 'pending'] ?? 0)
+      if (sDiff !== 0) return sDiff
+      return String(b.date || '').localeCompare(String(a.date || ''))
+    })
+}
+
+// Only Superadmin-approved climbs showcase on the Home page!
+export const getRecentCommunityClimbs = async (limitCount = 6) => {
+  const q = query(collection(db, COLLECTIONS.HIKES), where('status', '==', 'approved'))
+  const snapshot = await getDocs(q)
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .sort((a, b) => {
+      const aTime = a.createdAt instanceof Date ? a.createdAt.getTime() : 0
+      const bTime = b.createdAt instanceof Date ? b.createdAt.getTime() : 0
+      if (bTime !== aTime) return bTime - aTime
+      return String(b.date || '').localeCompare(String(a.date || ''))
+    })
+    .slice(0, limitCount)
+}
+
+// Hikers & Tour Guides submit climbs as 'pending' with proofUrl & trailName for anti-cheat review!
+// (If the Superadmin logs their own climb, it can be approved directly.)
+export const submitClimbLog = async (user, climbInput) => {
+  const uid = user.uid
+  const userRole = normalizeRole(user.role)
+  const isSuper = userRole === 'superadmin'
+  const distanceKm = Number(climbInput.distanceKm) || 0
+  const maxElevation = Number(climbInput.maxElevation) || 0
+  const durationHours = Number(climbInput.durationHours) || 1
+  const avgPaceKmh = Number((distanceKm / durationHours).toFixed(2))
+
+  const hikeRef = doc(collection(db, COLLECTIONS.HIKES))
+  const initialStatus = isSuper ? 'approved' : 'pending'
+
+  const hikePayload = {
+    uid,
+    userId: uid,
+    userName: user.displayName || 'Climber',
+    userEmail: normalizeEmailKey(user.email),
+    userPhoto: user.photoURL || '',
+    userRole,
+    mountainId: climbInput.mountainId,
+    mountainName: climbInput.mountainName,
+    trailName: climbInput.trailName?.trim() || '',
+    proofUrl: climbInput.proofUrl?.trim() || '',
+    companionGuide: climbInput.companionGuide?.trim() || '',
+    distanceKm,
+    maxElevation,
+    durationHours,
+    avgPaceKmh,
+    date: climbInput.date,
+    notes: climbInput.notes?.trim() || '',
+    status: initialStatus,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }
+
+  await setDoc(hikeRef, hikePayload)
+
+  if (isSuper) {
+    await recalculateUserAndLeaderboard(uid, climbInput.mountainId)
+  }
+
+  notifyDataUpdated()
+  return {
+    hike: { id: hikeRef.id, ...hikePayload },
+    status: initialStatus,
+  }
+}
+
+// Backward-compatible alias
+export const logClimbAndSyncLeaderboard = submitClimbLog
+
+// Superadmin approves or rejects a climb after inspecting proofUrl & pace!
+export const reviewClimbAsSuperAdmin = async (hike, decision) => {
+  const hikeRef = doc(db, COLLECTIONS.HIKES, hike.id)
+  await updateDoc(hikeRef, {
+    status: decision, // 'approved' | 'rejected'
+    reviewedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+
+  if (hike.uid) {
+    await recalculateUserAndLeaderboard(hike.uid, hike.mountainId)
+  }
+  notifyDataUpdated()
+}
+
+export const deleteHikeAsAdmin = async (hikeId, uid = null, mountainId = null) => {
+  await deleteDoc(doc(db, COLLECTIONS.HIKES, hikeId))
+  if (uid) {
+    await recalculateUserAndLeaderboard(uid, mountainId)
+  } else {
+    await recalculateLeaderboard('all')
+  }
+  notifyDataUpdated()
+}
+
+export const recalculateUserAndLeaderboard = async (uid, mountainId = null) => {
+  const userHikes = await getUserHikes(uid)
+  const approved = userHikes.filter((h) => h.status === 'approved')
+  const userProfile = await getUser(uid)
+
+  const totalKm = Number(
+    approved.reduce((sum, h) => sum + (Number(h.distanceKm) || 0), 0).toFixed(1)
+  )
+  const highestElevation = approved.reduce(
+    (max, h) => Math.max(max, Number(h.maxElevation) || 0),
+    0
+  )
+  const hikesCount = approved.length
+  const role = normalizeRole(userProfile?.role || approved[0]?.userRole || 'hiker')
+  const displayName = userProfile?.displayName || approved[0]?.userName || 'Climber'
+  const photoURL = userProfile?.photoURL || approved[0]?.userPhoto || ''
+
+  await setDoc(
+    doc(db, COLLECTIONS.USERS, uid),
+    {
+      totalKm,
+      highestElevation,
+      hikesCount,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
+
+  const globalEntryRef = doc(db, COLLECTIONS.LEADERBOARDS, 'all', 'entries', uid)
+  if (hikesCount > 0) {
+    await setDoc(
+      globalEntryRef,
+      {
+        displayName,
+        photoURL,
+        role,
+        totalKm,
+        highestElevation,
+        hikesCount,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    )
+  } else {
+    await deleteDoc(globalEntryRef).catch(() => {})
+  }
+
+  if (mountainId) {
+    const mtnApproved = approved.filter((h) => h.mountainId === mountainId)
+    const mtnRef = doc(db, COLLECTIONS.LEADERBOARDS, mountainId, 'entries', uid)
+    if (mtnApproved.length > 0) {
+      await setDoc(
+        mtnRef,
+        {
+          displayName,
+          photoURL,
+          role,
+          totalKm: Number(
+            mtnApproved.reduce((s, h) => s + (Number(h.distanceKm) || 0), 0).toFixed(1)
+          ),
+          highestElevation: mtnApproved.reduce(
+            (m, h) => Math.max(m, Number(h.maxElevation) || 0),
+            0
+          ),
+          hikesCount: mtnApproved.length,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      )
+    } else {
+      await deleteDoc(mtnRef).catch(() => {})
+    }
+  }
+}
+
+export const getLeaderboard = async (mountainId = 'all', metric = 'totalKm', limitCount = 20) => {
+  const leaderboardId = mountainId || 'all'
+  const snapshot = await getDocs(
+    collection(db, COLLECTIONS.LEADERBOARDS, leaderboardId, 'entries')
+  )
+  let entries = snapshot.docs.map((d) => {
+    const data = convertTimestamps(d.data())
+    return {
+      uid: d.id,
+      ...data,
+      role: normalizeRole(data.role),
+    }
+  })
+
+  // If global leaderboard has no aggregated entries yet, derive from Firebase users with logged stats
+  if (entries.length === 0 && leaderboardId === 'all') {
+    const usersSnap = await getDocs(collection(db, COLLECTIONS.USERS))
+    entries = usersSnap.docs
+      .map((d) => {
+        const data = convertTimestamps(d.data())
+        return {
+          uid: d.id,
+          displayName: data.displayName || 'Climber',
+          photoURL: data.photoURL || '',
+          role: normalizeRole(data.role),
+          totalKm: Number(data.totalKm) || 0,
+          highestElevation: Number(data.highestElevation) || 0,
+          hikesCount: Number(data.hikesCount) || 0,
+          location: data.location || '',
+        }
+      })
+      .filter((u) => u.totalKm > 0 || u.hikesCount > 0 || u.highestElevation > 0)
+  }
+
+  return entries
+    .sort((a, b) => (Number(b[metric]) || 0) - (Number(a[metric]) || 0))
+    .slice(0, limitCount)
+    .map((entry, idx) => ({
+      ...entry,
+      rank: idx + 1,
+    }))
+}
+
+export const getCommunityHikers = async (limitCount = 12) => {
+  const snapshot = await getDocs(collection(db, COLLECTIONS.USERS))
+  return snapshot.docs
+    .map((d) => {
+      const data = convertTimestamps(d.data())
+      return {
+        uid: d.id,
+        ...data,
+        role: normalizeRole(data.role),
+        totalKm: Number(data.totalKm) || 0,
+        highestElevation: Number(data.highestElevation) || 0,
+        hikesCount: Number(data.hikesCount) || 0,
+      }
+    })
+    .sort((a, b) => {
+      if (b.totalKm !== a.totalKm) return b.totalKm - a.totalKm
+      if (b.hikesCount !== a.hikesCount) return b.hikesCount - a.hikesCount
+      return (a.displayName || '').localeCompare(b.displayName || '')
+    })
+    .slice(0, limitCount)
+}
+
+export const getCommunityStats = async () => {
+  const [mountainsSnap, usersSnap, hikesSnap] = await Promise.all([
+    getDocs(collection(db, COLLECTIONS.MOUNTAINS)),
+    getDocs(collection(db, COLLECTIONS.USERS)),
+    getDocs(query(collection(db, COLLECTIONS.HIKES), where('status', '==', 'approved'))),
+  ])
+
+  const mountainsCount = mountainsSnap.docs.filter((d) => d.data()?.isActive !== false).length
+  const usersList = usersSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  const hikersCount = usersList.filter((u) => u.role === 'hiker').length
+  const guidesCount = usersList.filter(
+    (u) => u.role === 'tourguide' || u.role === 'guide'
+  ).length
+  const totalMembersCount = usersList.length
+
+  const approvedHikes = hikesSnap.docs
+    .map((d) => d.data())
+    .filter((h) => h?.status === 'approved')
+
+  const totalKmFromHikes = approvedHikes.reduce(
+    (sum, h) => sum + (Number(h?.distanceKm) || 0),
+    0
+  )
+  const totalKmFromUsers = usersList.reduce(
+    (sum, u) => sum + (Number(u?.totalKm) || 0),
+    0
+  )
+  const totalKm = Math.round(Math.max(totalKmFromHikes, totalKmFromUsers))
+
+  return {
+    mountainsCount,
+    totalKm,
+    hikersCount,
+    totalMembersCount,
+    guidesCount,
+    approvedClimbsCount: approvedHikes.length,
+  }
+}
+
+export const recalculateLeaderboard = async (mountainId = 'all') => {
+  const leaderboardId = mountainId || 'all'
+  const snapshot = await getDocs(collection(db, COLLECTIONS.HIKES))
+  const hikes = snapshot.docs
+    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+    .filter(
+      (h) =>
+        h.status === 'approved' &&
+        (leaderboardId === 'all' || h.mountainId === leaderboardId)
+    )
+
+  const userStats = {}
+  for (const hike of hikes) {
+    if (!userStats[hike.uid]) {
+      const u = await getUser(hike.uid)
+      userStats[hike.uid] = {
+        displayName: u?.displayName || hike.userName || 'Climber',
+        photoURL: u?.photoURL || hike.userPhoto || '',
+        role: normalizeRole(u?.role || hike.userRole),
+        totalKm: 0,
+        highestElevation: 0,
+        hikesCount: 0,
+      }
+    }
+    userStats[hike.uid].totalKm = Number(
+      (userStats[hike.uid].totalKm + (Number(hike.distanceKm) || 0)).toFixed(1)
+    )
+    userStats[hike.uid].highestElevation = Math.max(
+      userStats[hike.uid].highestElevation,
+      Number(hike.maxElevation) || 0
+    )
+    userStats[hike.uid].hikesCount += 1
+  }
+
+  const batch = writeBatch(db)
+  for (const [uid, stats] of Object.entries(userStats)) {
+    const docRef = doc(db, COLLECTIONS.LEADERBOARDS, leaderboardId, 'entries', uid)
+    batch.set(docRef, { ...stats, updatedAt: serverTimestamp() }, { merge: true })
+  }
+  await batch.commit()
+  notifyDataUpdated()
+}

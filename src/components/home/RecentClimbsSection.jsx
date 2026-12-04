@@ -1,0 +1,130 @@
+import { Link } from 'react-router-dom'
+import { Mountain, Calendar, Plus } from 'lucide-react'
+import { useRecentClimbs } from '../../hooks/useRecentClimbs'
+import { useAuth } from '../../context/AuthContext'
+import RoleBadge from '../ui/RoleBadge'
+
+export default function RecentClimbsSection({ onOpenLogClimb }) {
+  const { climbs, loading: climbsLoading } = useRecentClimbs(6)
+  const { user, openLoginModal } = useAuth()
+
+  const handleAction = () => {
+    if (user) {
+      onOpenLogClimb?.()
+    } else {
+      openLoginModal()
+    }
+  }
+
+  return (
+    <section className="py-14 sm:py-20 lg:py-24 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200/70 dark:border-slate-800/80">
+      <div className="section-container space-y-16">
+        {/* Verified Recent Summits from Database */}
+        <div>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div>
+              <span className="inline-block text-xs font-semibold uppercase tracking-widest text-sunrise-600 dark:text-sunrise-400 mb-2">
+                Live Trail Feed
+              </span>
+              <h2 className="section-title mb-3">Recent Community Summits</h2>
+              <p className="section-subtitle">
+                Verified climbs logged by Hikers and Certified Tour Guides across our community.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleAction}
+              className="btn btn-primary self-start md:self-auto shrink-0"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Log Your Climb</span>
+            </button>
+          </div>
+
+          {climbsLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="card h-44 animate-pulse bg-slate-200/70 dark:bg-slate-800/60" />
+              ))}
+            </div>
+          ) : climbs.length === 0 ? (
+            <div className="card p-10 text-center max-w-xl mx-auto">
+              <Mountain className="h-9 w-9 text-slate-400 mx-auto mb-3" aria-hidden="true" />
+              <h3 className="font-heading text-lg font-bold text-forest-950 dark:text-slate-50 mb-1">
+                No Verified Climbs Yet
+              </h3>
+              <p className="text-sm text-slate-600 dark:text-slate-400 mb-5">
+                Submit a climb log with your summit proof—once verified, your story appears here!
+              </p>
+              <button type="button" onClick={handleAction} className="btn btn-primary text-sm">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Log First Climb</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {climbs.map((climb) => (
+                <article
+                  key={climb.id}
+                  className="card p-6 flex flex-col justify-between"
+                >
+                  <div>
+                    <Link
+                      to={climb.uid ? `/hikers/${climb.uid}` : '/leaderboard'}
+                      className="flex items-center gap-3 mb-4 group/hiker"
+                    >
+                      <img
+                        src={
+                          climb.userPhoto ||
+                          `https://api.dicebear.com/7.x/avataaars/svg?seed=${climb.uid}`
+                        }
+                        alt={climb.userName}
+                        className="w-11 h-11 rounded-full object-cover bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0"
+                        loading="lazy"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-sm text-forest-950 dark:text-slate-100 group-hover/hiker:text-sunrise-600 dark:group-hover/hiker:text-sunrise-400 transition-colors truncate">
+                            {climb.userName}
+                          </span>
+                          <RoleBadge role={climb.userRole} size="xs" />
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 mt-0.5">
+                          <Calendar className="h-3 w-3" aria-hidden="true" />
+                          <span>{climb.date}</span>
+                        </p>
+                      </div>
+                    </Link>
+
+                    <Link
+                      to={climb.mountainId ? `/mountains/${climb.mountainId}` : '/mountains'}
+                      className="inline-flex items-center gap-1.5 font-heading font-bold text-base text-forest-950 dark:text-slate-50 hover:text-sunrise-500 transition-colors mb-2"
+                    >
+                      <Mountain className="h-4 w-4 text-sunrise-500 shrink-0" aria-hidden="true" />
+                      <span>{climb.mountainName}</span>
+                    </Link>
+
+                    {climb.notes && (
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed mb-4">
+                        “{climb.notes}”
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-xs font-semibold">
+                    <span className="text-sunrise-600 dark:text-sunrise-400">
+                      +{Number(climb.distanceKm || 0).toFixed(1)} km
+                    </span>
+                    <span className="text-slate-600 dark:text-slate-300">
+                      {Number(climb.maxElevation || 0).toLocaleString()} masl
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

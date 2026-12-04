@@ -1,0 +1,47 @@
+import { BadgeCheck, Mountain, Crown } from 'lucide-react'
+import { normalizeRole } from '../../lib/firestore'
+
+const ROLE_CONFIG = {
+  superadmin: {
+    label: 'Admin',
+    fullLabel: 'Superadmin',
+    icon: Crown,
+    classes:
+      'bg-amber-500/12 text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-500/25',
+  },
+  tourguide: {
+    label: 'Tour Guide',
+    fullLabel: 'Verified Tour Guide',
+    icon: BadgeCheck,
+    classes:
+      'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-500/25',
+  },
+  hiker: {
+    label: 'Hiker',
+    fullLabel: 'Community Hiker',
+    icon: Mountain,
+    classes:
+      'bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-1 ring-inset ring-sky-500/20',
+  },
+}
+
+export default function RoleBadge({ role, size = 'sm', className = '' }) {
+  const normalized = normalizeRole(role)
+  const config = ROLE_CONFIG[normalized] || ROLE_CONFIG.hiker
+  const Icon = config.icon
+
+  const isXs = size === 'xs'
+  const sizeClasses = isXs
+    ? 'px-1.5 py-[2px] text-[10px] leading-tight gap-1'
+    : 'px-2 py-0.5 text-[11px] leading-tight gap-1'
+
+  return (
+    <span
+      title={config.fullLabel}
+      className={`inline-flex items-center rounded-md font-semibold tracking-tight whitespace-nowrap shrink-0 ${sizeClasses} ${config.classes} ${className}`}
+    >
+      <Icon className={isXs ? 'h-2.5 w-2.5 shrink-0' : 'h-3 w-3 shrink-0'} aria-hidden="true" />
+      <span>{config.label}</span>
+    </span>
+  )
+}

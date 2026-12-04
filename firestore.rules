@@ -1,0 +1,183 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email != null;
+    }
+
+    function isApprovedGuideEmail() {
+      return hasVerifiedEmail()
+        && exists(/databases/$(database)/documents/guideApplications/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/guideApplications/$(request.auth.token.email.lower())).data.status == 'approved';
+    }
+
+    function hasRole(allowedRoles) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && ('role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+        && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in allowedRoles);
+    }
+
+    function isSuperAdmin() {
+      return hasRole(['superadmin', 'admin']);
+    }
+
+    function isConfirmedTourGuide() {
+      return hasRole(['tourguide', 'guide', 'superadmin', 'admin']);
+    }
+
+    function isValidHttpUrl(val) {
+      return val is string && val.matches('^https?://.*');
+    }
+
+    // ===== USERS =====
+    // Users can create their own profile as 'hiker' (or 'tourguide' ONLY if their email is approved in guideApplications)
+    // with zeroed initial stats and no self-assigned badges.
+    // On update, owners can only edit safe profile fields — never stats, badges, or self-escalate to superadmin.
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if isSuperAdmin()
+                    || (isOwner(userId)
+                        && (
+                          request.resource.data.role == 'hiker'
+                          || (request.resource.data.role == 'tourguide' && isApprovedGuideEmail())
+                        )
+                        && (!('totalKm' in request.resource.data) || request.resource.data.totalKm == 0)
+                        && (!('highestElevation' in request.resource.data) || request.resource.data.highestElevation == 0)
+                        && (!('hikesCount' in request.resource.data) || request.resource.data.hikesCount == 0)
+                        && !('badges' in request.resource.data));
+      allow update: if isSuperAdmin()
+                    || (isOwner(userId)
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'role', 'updatedAt'])
+                        && (
+                          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+                          || request.resource.data.role == resource.data.role
+                          || request.resource.data.role == 'hiker'
+                          || (request.resource.data.role == 'tourguide' && isApprovedGuideEmail())
+                        ));
+      allow delete: if isSuperAdmin();
+    }
+
+    // ===== TOUR GUIDE EMAIL + FACEBOOK VERIFICATION =====
+    // Document ID is lowercase email address.
+    // Only the signed-in owner of that email (or Superadmin) can read/submit their own pending application.
+    // Only Superadmin can approve ('approved'), pre-register, reject, or delete applications.
+    match /guideApplications/{emailId} {
+      allow read: if isSuperAdmin()
+                  || (hasVerifiedEmail() && request.auth.token.email.lower() == emailId);
+      allow create: if isSuperAdmin()
+                    || (hasVerifiedEmail()
+                        && request.auth.token.email.lower() == emailId
+                        && request.resource.data.status == 'pending'
+                        && isValidHttpUrl(request.resource.data.facebookUrl));
+      allow update: if isSuperAdmin()
+                    || (hasVerifiedEmail()
+                        && request.auth.token.email.lower() == emailId
+                        && resource.data.status != 'approved'
+                        && request.resource.data.status == 'pending'
+                        && isValidHttpUrl(request.resource.data.facebookUrl));
+      allow delete: if isSuperAdmin();
+    }
+
+    // ===== MOUNTAINS =====
+    match /mountains/{mountainId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // ===== HIKES (ANTI-CHEAT CLIMB LOGS) =====
+    // Only approved climbs are publicly readable; pending/rejected logs are private to the owner & Superadmin.
+    // Hikers & Tour Guides can ONLY create climbs with status == 'pending' and a valid http(s) proofUrl.
+    match /hikes/{hikeId} {
+      allow read: if resource.data.status == 'approved'
+                  || isSuperAdmin()
+                  || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn()
+                    && (('uid' in request.resource.data) && request.resource.data.uid == request.auth.uid)
+                    && (
+                      isSuperAdmin()
+                      || (request.resource.data.status == 'pending'
+                          && isValidHttpUrl(request.resource.data.proofUrl))
+                    );
+      allow update: if isSuperAdmin()
+                    || (isSignedIn()
+                        && (('uid' in resource.data) && resource.data.uid == request.auth.uid)
+                        && resource.data.status == 'pending'
+                        && request.resource.data.status == 'pending'
+                        && request.resource.data.uid == resource.data.uid
+                        && (!('proofUrl' in request.resource.data) || isValidHttpUrl(request.resource.data.proofUrl)));
+      allow delete: if isSuperAdmin()
+                    || (isSignedIn()
+                        && (('uid' in resource.data) && resource.data.uid == request.auth.uid)
+                        && resource.data.status == 'pending');
+    }
+
+    // ===== GUIDES (TOUR GUIDE SHOWCASE) =====
+    // Only confirmed Tour Guides can edit their own showcase doc (guides/{uid}) with status == 'pending'.
+    // Signed-in hikers (non-owners) can update ONLY rating & reviewsCount after submitting a review.
+    // Only Superadmin can accept (status == 'approved') to publish on Home.
+    match /guides/{guideId} {
+      allow read: if true;
+      allow create: if (isOwner(guideId)
+                        && isConfirmedTourGuide()
+                        && ('uid' in request.resource.data)
+                        && request.resource.data.uid == request.auth.uid
+                        && request.resource.data.status == 'pending'
+                        && (!('facebookUrl' in request.resource.data)
+                            || request.resource.data.facebookUrl == ''
+                            || isValidHttpUrl(request.resource.data.facebookUrl)))
+                    || isSuperAdmin();
+      allow update: if (isOwner(guideId)
+                        && isConfirmedTourGuide()
+                        && ('uid' in request.resource.data)
+                        && request.resource.data.uid == request.auth.uid
+                        && request.resource.data.status == 'pending'
+                        && (!('facebookUrl' in request.resource.data)
+                            || request.resource.data.facebookUrl == ''
+                            || isValidHttpUrl(request.resource.data.facebookUrl)))
+                    || (isSignedIn()
+                        && request.auth.uid != guideId
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'reviewsCount'])
+                        && request.resource.data.rating is number
+                        && request.resource.data.rating >= 0
+                        && request.resource.data.rating <= 5
+                        && request.resource.data.reviewsCount is int
+                        && request.resource.data.reviewsCount >= 0)
+                    || isSuperAdmin();
+      allow delete: if isSuperAdmin();
+
+      // ===== REAL HIKER GUIDE REVIEWS (1 PER HIKER, NO SELF-RATING) =====
+      match /reviews/{reviewerId} {
+        allow read: if true;
+        allow create, update: if isOwner(reviewerId)
+                              && request.auth.uid != guideId
+                              && request.resource.data.rating is number
+                              && request.resource.data.rating >= 1
+                              && request.resource.data.rating <= 5;
+        allow delete: if isOwner(reviewerId) || isSuperAdmin();
+      }
+    }
+
+    // ===== LEADERBOARD ENTRIES =====
+    // Anti-cheat: ONLY Superadmin writes official leaderboard entries upon verifying a climb proof!
+    match /leaderboards/{boardId}/entries/{userId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // ===== DEFAULT DENY (UNREGISTERED COLLECTIONS) =====
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

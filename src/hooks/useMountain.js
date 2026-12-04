@@ -1,0 +1,1 @@
+export { useMountain } from './useMountains'
