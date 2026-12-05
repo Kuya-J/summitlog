@@ -13,8 +13,8 @@ export default function Leaderboard() {
   const [activeMetric, setActiveMetric] = useState('totalMasl')
   const [climbModalOpen, setClimbModalOpen] = useState(false)
   const { mountains } = useMountains()
-  const { leaderboard, loading } = useLeaderboard(activeMountain, activeMetric, 50)
-  const { user, openLoginModal } = useAuth()
+  const { leaderboard, loading } = useLeaderboard(activeMountain, activeMetric, 0)
+  const { user } = useAuth()
   const mountainBoxRef = useRef(null)
 
   useEffect(() => {
@@ -55,14 +55,6 @@ export default function Leaderboard() {
   const top3 = showPodium ? leaderboard.slice(0, 3) : []
   const tableEntries = showPodium ? leaderboard.slice(3) : leaderboard
 
-  const handleLogClick = () => {
-    if (user) {
-      setClimbModalOpen(true)
-    } else {
-      openLoginModal()
-    }
-  }
-
   return (
     <div className="flex-1 bg-slate-50/60 dark:bg-slate-950">
       {/* Header */}
@@ -75,23 +67,25 @@ export default function Leaderboard() {
               </span>
               <h1 className="section-title mb-3">Community Leaderboard</h1>
               <p className="section-subtitle">
-                Hikers and Certified Tour Guides rank together by distance and summit elevation—each displaying their official role badge.
+                Hikers and Certified Tour Guides rank together by total elevation climbed and verified summits.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleLogClick}
-              className="btn btn-primary self-start md:self-auto shrink-0"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{user ? 'Log Your Adventure' : 'Sign In to Join'}</span>
-            </button>
+            {user && (
+              <button
+                type="button"
+                onClick={() => setClimbModalOpen(true)}
+                className="btn btn-primary self-start md:self-auto shrink-0"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Log Your Adventure</span>
+              </button>
+            )}
           </div>
 
           {/* Filter & Search Controls */}
-          <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
             {/* Searchable Mountain Filter */}
-            <div ref={mountainBoxRef} className="relative flex-1 max-w-md">
+            <div ref={mountainBoxRef} className="relative flex-1 sm:max-w-md">
               <Search
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none"
                 aria-hidden="true"
@@ -105,7 +99,7 @@ export default function Leaderboard() {
                   setMountainDropdownOpen(true)
                   if (!e.target.value.trim()) setActiveMountain('all')
                 }}
-                placeholder="Search a mountain to filter leaderboard..."
+                placeholder="Search mountain..."
                 aria-label="Search mountain filter"
                 className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-forest-950 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sunrise-500/40 focus:border-sunrise-500"
               />
@@ -162,7 +156,7 @@ export default function Leaderboard() {
               )}
             </div>
 
-            <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start lg:self-auto shrink-0">
+            <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 rounded-xl bg-slate-100 dark:bg-slate-800 shrink-0">
               {[
                 { id: 'totalMasl', label: 'Total Elevation (masl)' },
                 { id: 'hikesCount', label: 'Total Climbs' },
@@ -171,7 +165,7 @@ export default function Leaderboard() {
                   key={metric.id}
                   type="button"
                   onClick={() => setActiveMetric(metric.id)}
-                  className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${activeMetric === metric.id
+                  className={`px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${activeMetric === metric.id
                       ? 'bg-white dark:bg-slate-950 text-sunrise-600 dark:text-sunrise-400 shadow-sm'
                       : 'text-slate-600 dark:text-slate-400 hover:text-forest-950 dark:hover:text-white'
                     }`}
@@ -215,40 +209,24 @@ export default function Leaderboard() {
               {showPodium && <PodiumStage entries={top3} metric={activeMetric} />}
 
               {tableEntries.length > 0 && (
-                <div className="card overflow-hidden">
-                  <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                    <h2 className="font-heading font-bold text-base sm:text-lg text-forest-950 dark:text-slate-50">
+                <div className="max-w-4xl mx-auto space-y-2.5">
+                  <div className="flex items-center justify-between px-1 pb-1">
+                    <h2 className="font-heading font-bold text-sm sm:text-base text-forest-950 dark:text-slate-100">
                       {showPodium ? 'Ranked Climbers' : 'Search Results'}
                     </h2>
-                    <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                      <Users className="h-4 w-4" aria-hidden="true" />
+                    <div className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{leaderboard.length} climbers</span>
                     </div>
                   </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          <th className="px-6 py-3.5 font-semibold w-20">Rank</th>
-                          <th className="px-6 py-3.5 font-semibold">Climber & Role</th>
-                          <th className="px-6 py-3.5 font-semibold hidden sm:table-cell">Logged Hikes</th>
-                          <th className="px-6 py-3.5 font-semibold text-right">
-                            {activeMetric === 'hikesCount' ? 'Climbs' : 'Total Elevation'}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
-                        {tableEntries.map((entry, idx) => (
-                          <RankRow
-                            key={entry.uid}
-                            entry={entry}
-                            rank={entry.rank || (showPodium ? idx + 4 : idx + 1)}
-                            metric={activeMetric}
-                          />
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  {tableEntries.map((entry, idx) => (
+                    <RankRow
+                      key={entry.uid}
+                      entry={entry}
+                      rank={entry.rank || (showPodium ? idx + 4 : idx + 1)}
+                      metric={activeMetric}
+                    />
+                  ))}
                 </div>
               )}
             </div>

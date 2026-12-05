@@ -778,20 +778,20 @@ export const getLeaderboard = async (
       .filter((u) => u.totalMasl > 0 || u.highestElevation > 0 || u.hikesCount > 0 || u.totalKm > 0)
   }
 
-  return entries
-    .sort((a, b) => {
-      const primary = (Number(b[metric]) || 0) - (Number(a[metric]) || 0)
-      if (primary !== 0) return primary
-      // Tie-breaker: most verified climbs, then highest single peak
-      const climbsDiff = (Number(b.hikesCount) || 0) - (Number(a.hikesCount) || 0)
-      if (climbsDiff !== 0) return climbsDiff
-      return (Number(b.highestElevation) || 0) - (Number(a.highestElevation) || 0)
-    })
-    .slice(0, limitCount)
-    .map((entry, idx) => ({
-      ...entry,
-      rank: idx + 1,
-    }))
+  const sorted = entries.sort((a, b) => {
+    const primary = (Number(b[metric]) || 0) - (Number(a[metric]) || 0)
+    if (primary !== 0) return primary
+    // Tie-breaker: most verified climbs, then highest single peak
+    const climbsDiff = (Number(b.hikesCount) || 0) - (Number(a.hikesCount) || 0)
+    if (climbsDiff !== 0) return climbsDiff
+    return (Number(b.highestElevation) || 0) - (Number(a.highestElevation) || 0)
+  })
+
+  const sliced = limitCount > 0 ? sorted.slice(0, limitCount) : sorted
+  return sliced.map((entry, idx) => ({
+    ...entry,
+    rank: idx + 1,
+  }))
 }
 
 export const getCommunityHikers = async (limitCount = 12) => {

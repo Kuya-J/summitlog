@@ -42,7 +42,7 @@ export default function MountainsSection({ mountains = [], loading = false }) {
               No Mountains Added Yet
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-400 mb-5">
-              Mountains published by the Superadmin in the database will appear here automatically.
+              Mountains added to the directory will appear here automatically.
             </p>
             {isSuperAdmin && (
               <Link to="/admin" className="btn btn-primary text-sm">

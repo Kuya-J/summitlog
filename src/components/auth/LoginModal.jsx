@@ -101,8 +101,8 @@ export default function LoginModal() {
 
             <Button
               variant="outline"
-              size="lg"
-              className="w-full justify-center gap-3 !rounded-full bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-forest-950 dark:text-slate-100 font-semibold shadow-sm cursor-pointer"
+              size="md"
+              className="w-full justify-center gap-2.5 sm:gap-3 !px-4 sm:!px-6 !py-3.5 !text-sm sm:!text-base whitespace-nowrap !rounded-full bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-forest-950 dark:text-slate-100 font-semibold shadow-sm cursor-pointer"
               onClick={handleLogin}
               disabled={signingIn}
             >

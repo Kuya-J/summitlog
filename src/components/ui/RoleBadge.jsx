@@ -1,10 +1,10 @@
-import { BadgeCheck, Mountain, Crown } from 'lucide-react'
+import { Compass, Footprints, Crown } from 'lucide-react'
 import { normalizeRole } from '../../lib/firestore'
 
 const ROLE_CONFIG = {
   superadmin: {
     label: 'Admin',
-    fullLabel: 'Superadmin',
+    fullLabel: 'Admin',
     icon: Crown,
     classes:
       'bg-amber-500/12 text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-500/25',
@@ -12,16 +12,16 @@ const ROLE_CONFIG = {
   tourguide: {
     label: 'Tour Guide',
     fullLabel: 'Verified Tour Guide',
-    icon: BadgeCheck,
+    icon: Compass,
     classes:
-      'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-500/25',
+      'bg-forest-500/12 text-forest-700 dark:bg-forest-500/20 dark:text-forest-300 ring-1 ring-inset ring-forest-500/25',
   },
   hiker: {
     label: 'Hiker',
     fullLabel: 'Community Hiker',
-    icon: Mountain,
+    icon: Footprints,
     classes:
-      'bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-1 ring-inset ring-sky-500/20',
+      'bg-sunrise-500/12 text-sunrise-700 dark:bg-sunrise-500/20 dark:text-sunrise-300 ring-1 ring-inset ring-sunrise-500/25',
   },
 }
 
