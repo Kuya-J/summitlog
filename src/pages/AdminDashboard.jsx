@@ -370,7 +370,7 @@ export default function AdminDashboard() {
   const pendingEmailCount = guideApps.filter((a) => a.status === 'pending').length
   const pendingGuidesCount = guides.filter((g) => g.status === 'pending').length
   const manageableUsers = users.filter(
-    (u) => (u.uid || u.id) !== user?.uid && u.role !== 'superadmin'
+    (u) => (u.uid || u.id) !== user?.uid && u.role !== 'admin'
   )
   const filteredAdminMountains =
     mtnRegionFilter === 'all'
@@ -380,7 +380,7 @@ export default function AdminDashboard() {
   const ROLE_LABELS = {
     hiker: 'Hiker',
     tourguide: 'Tour Guide',
-    superadmin: 'Superadmin',
+    admin: 'Admin',
   }
 
   const badgeCounts = {
@@ -619,7 +619,7 @@ export default function AdminDashboard() {
             <span className="font-heading font-bold text-sm text-forest-950 dark:text-slate-50">
               Admin
             </span>
-            <RoleBadge role="superadmin" size="xs" />
+            <RoleBadge role="admin" size="xs" />
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <button

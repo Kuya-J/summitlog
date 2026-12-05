@@ -178,13 +178,6 @@ export function AuthProvider({ children }) {
     setUser((prev) => (prev ? { ...prev, ...data } : prev))
   }
 
-  const setMyRole = async (nextRole) => {
-    if (!user) return
-    const updatedRole = await updateUserRole(user.uid, nextRole)
-    setUser((prev) => (prev ? { ...prev, role: updatedRole } : prev))
-    return updatedRole
-  }
-
   const refreshUser = useCallback(async () => {
     if (!auth.currentUser) return null
     return syncAuthenticatedUser(auth.currentUser)
@@ -210,12 +203,10 @@ export function AuthProvider({ children }) {
     loginWithGoogle,
     logout,
     updateUserProfile,
-    setMyRole,
     refreshUser,
-    isSuperAdmin: role === 'superadmin',
+    isAdmin: role === 'admin',
     isTourGuide: role === 'tourguide',
     isHiker: role === 'hiker',
-    isAdmin: role === 'superadmin',
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

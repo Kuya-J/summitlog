@@ -38,7 +38,7 @@ const NAV_LINKS = [
 ]
 
 export default function Navbar() {
-  const { user, isSuperAdmin, logout, openLoginModal } = useAuth()
+  const { user, isAdmin, logout, openLoginModal } = useAuth()
   const location = useLocation()
   const [scrolled, setScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -182,17 +182,17 @@ export default function Navbar() {
                           className="absolute right-0 mt-2.5 w-44 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 z-50"
                         >
                           <Link
-                            to={isSuperAdmin ? '/admin' : '/profile'}
+                            to={isAdmin ? '/admin' : '/profile'}
                             role="menuitem"
                             onClick={() => setAvatarMenuOpen(false)}
                             className="flex items-center gap-2.5 px-3.5 py-2 text-sm font-medium text-forest-950 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                           >
-                            {isSuperAdmin ? (
+                            {isAdmin ? (
                               <LayoutDashboard className="h-4 w-4 text-amber-500" />
                             ) : (
                               <User className="h-4 w-4 text-slate-500 dark:text-slate-400" />
                             )}
-                            <span>{isSuperAdmin ? 'Dashboard' : 'Profile'}</span>
+                            <span>{isAdmin ? 'Dashboard' : 'Profile'}</span>
                           </Link>
                           <button
                             type="button"
@@ -285,7 +285,7 @@ export default function Navbar() {
                     {user ? (
                       <div className="space-y-2">
                         <Link
-                          to={isSuperAdmin ? '/admin' : '/profile'}
+                          to={isAdmin ? '/admin' : '/profile'}
                           onClick={() => setMobileMenuOpen(false)}
                           className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900"
                         >
@@ -297,7 +297,7 @@ export default function Navbar() {
                             </div>
                           )}
                           <p className="text-sm font-semibold text-forest-950 dark:text-slate-100">
-                            {isSuperAdmin ? 'Dashboard' : 'My Profile'}
+                            {isAdmin ? 'Dashboard' : 'My Profile'}
                           </p>
                         </Link>
                         <Button

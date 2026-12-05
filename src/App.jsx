@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom'
 import { Compass } from 'lucide-react'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -17,8 +17,9 @@ import SupportSummitLog from './pages/SupportSummitLog'
 import PrivacyPolicy from './pages/LegalNotice'
 import Profile from './pages/Profile'
 import GuideStudio from './pages/GuideStudio'
-import AdminDashboard from './pages/AdminDashboard'
 import ProtectedRoute from './components/routing/ProtectedRoute'
+
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -109,7 +110,7 @@ function AppShell() {
             <Route
               path="/guide-studio"
               element={
-                <ProtectedRoute allowedRoles={['tourguide', 'superadmin']}>
+                <ProtectedRoute allowedRoles={['tourguide', 'admin']}>
                   <GuideStudio />
                 </ProtectedRoute>
               }
@@ -117,8 +118,16 @@ function AppShell() {
             <Route
               path="/admin"
               element={
-                <ProtectedRoute allowedRoles={['superadmin']}>
-                  <AdminDashboard />
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <Suspense
+                    fallback={
+                      <div className="flex-1 flex items-center justify-center py-24 bg-slate-50 dark:bg-slate-950">
+                        <div className="w-8 h-8 border-4 border-forest-200 border-t-sunrise-500 rounded-full animate-spin" />
+                      </div>
+                    }
+                  >
+                    <AdminDashboard />
+                  </Suspense>
                 </ProtectedRoute>
               }
             />

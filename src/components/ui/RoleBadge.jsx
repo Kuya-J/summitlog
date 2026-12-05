@@ -2,7 +2,7 @@ import { Compass, Footprints, Crown } from 'lucide-react'
 import { normalizeRole } from '../../lib/firestore'
 
 const ROLE_CONFIG = {
-  superadmin: {
+  admin: {
     label: 'Admin',
     fullLabel: 'Admin',
     icon: Crown,

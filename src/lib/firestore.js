@@ -25,7 +25,7 @@ export const COLLECTIONS = {
 }
 
 export function normalizeRole(role) {
-  if (role === 'superadmin' || role === 'admin') return 'superadmin'
+  if (role === 'admin') return 'admin'
   if (role === 'tourguide' || role === 'guide') return 'tourguide'
   return 'hiker'
 }
@@ -131,7 +131,7 @@ export const reviewGuideEmailApplication = async (email, decision, extra = {}) =
   const matchingUsers = await getDocs(usersQuery)
   for (const userDoc of matchingUsers.docs) {
     const currentRole = normalizeRole(userDoc.data()?.role)
-    if (currentRole !== 'superadmin') {
+    if (currentRole !== 'admin') {
       await updateUserRole(userDoc.id, decision === 'approved' ? 'tourguide' : 'hiker')
     }
   }
@@ -140,7 +140,7 @@ export const reviewGuideEmailApplication = async (email, decision, extra = {}) =
   const allUsersSnap = await getDocs(collection(db, COLLECTIONS.USERS))
   for (const userDoc of allUsersSnap.docs) {
     const uData = userDoc.data()
-    if (normalizeEmailKey(uData?.email) === emailKey && normalizeRole(uData?.role) !== 'superadmin') {
+    if (normalizeEmailKey(uData?.email) === emailKey && normalizeRole(uData?.role) !== 'admin') {
       await updateUserRole(userDoc.id, decision === 'approved' ? 'tourguide' : 'hiker')
     }
   }
@@ -371,10 +371,9 @@ export const getUser = async (uid) => {
 }
 
 export const createUser = async (uid, userData) => {
-  const superAdminEmail = normalizeEmailKey(import.meta.env.VITE_SUPERADMIN_EMAIL)
   const userEmail = normalizeEmailKey(userData.email)
 
-  // Check if this Google email was already confirmed as a Tour Guide by Superadmin!
+  // Check if this Google email was already confirmed as a Tour Guide by Admin!
   let confirmedGuide = false
   if (userEmail) {
     try {
@@ -385,12 +384,7 @@ export const createUser = async (uid, userData) => {
     }
   }
 
-  const initialRole =
-    superAdminEmail && userEmail === superAdminEmail
-      ? 'superadmin'
-      : confirmedGuide
-        ? 'tourguide'
-        : 'hiker'
+  const initialRole = confirmedGuide ? 'tourguide' : 'hiker'
 
   const docRef = doc(db, COLLECTIONS.USERS, uid)
   const payload = {
@@ -401,6 +395,7 @@ export const createUser = async (uid, userData) => {
     bio: userData.bio || '',
     role: initialRole,
     totalKm: 0,
+    totalMasl: 0,
     highestElevation: 0,
     hikesCount: 0,
     createdAt: serverTimestamp(),
@@ -431,11 +426,6 @@ export const getAllUsers = async () => {
       return { id: d.id, uid: d.id, ...data, role: normalizeRole(data.role) }
     })
     .sort((a, b) => (a.displayName || '').localeCompare(b.displayName || ''))
-}
-
-export const hasAnySuperAdmin = async () => {
-  const snapshot = await getDocs(collection(db, COLLECTIONS.USERS))
-  return snapshot.docs.some((d) => normalizeRole(d.data()?.role) === 'superadmin')
 }
 
 export const updateUserBadges = async (uid, badges = []) => {
@@ -569,14 +559,14 @@ export const getRecentCommunityClimbs = async (limitCount = 6) => {
 export const submitClimbLog = async (user, climbInput) => {
   const uid = user.uid
   const userRole = normalizeRole(user.role)
-  const isSuper = userRole === 'superadmin'
+  const isAdminUser = userRole === 'admin'
   const distanceKm = Number(climbInput.distanceKm) || 0
   const maxElevation = Number(climbInput.maxElevation) || 0
   const durationHours = Number(climbInput.durationHours) || 1
   const avgPaceKmh = Number((distanceKm / durationHours).toFixed(2))
 
   const hikeRef = doc(collection(db, COLLECTIONS.HIKES))
-  const initialStatus = isSuper ? 'approved' : 'pending'
+  const initialStatus = isAdminUser ? 'approved' : 'pending'
 
   const hikePayload = {
     uid,

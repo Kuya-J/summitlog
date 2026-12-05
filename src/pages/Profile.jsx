@@ -25,7 +25,6 @@ import { useUserHikes } from '../hooks/useUserHikes'
 import { useMountains } from '../hooks/useMountains'
 import {
   getUser,
-  hasAnySuperAdmin,
   submitGuideVerificationRequest,
   normalizeRole,
 } from '../lib/firestore'
@@ -61,9 +60,8 @@ export default function Profile() {
     user,
     role,
     guideApplication,
-    isSuperAdmin,
+    isAdmin,
     isTourGuide,
-    setMyRole,
     refreshUser,
     openLoginModal,
   } = useAuth()
@@ -75,15 +73,13 @@ export default function Profile() {
   const [publicUser, setPublicUser] = useState(null)
   const [profileLoading, setProfileLoading] = useState(!isOwnProfile)
   const { hikes, loading: hikesLoading } = useUserHikes(targetUid, {
-    approvedOnly: !isOwnProfile && !isSuperAdmin,
+    approvedOnly: !isOwnProfile && !isAdmin,
   })
   const { mountains } = useMountains()
 
   const [climbModalOpen, setClimbModalOpen] = useState(false)
   const [shareModalOpen, setShareModalOpen] = useState(false)
   const [activeSticker, setActiveSticker] = useState(null)
-  const [canClaimSuperAdmin, setCanClaimSuperAdmin] = useState(false)
-  const [roleUpdating, setRoleUpdating] = useState(false)
   const [hikeFilter, setHikeFilter] = useState('all')
 
   // Tour Guide verification request state for signed-in Hikers
@@ -123,20 +119,7 @@ export default function Profile() {
     }
   }, [isOwnProfile, routeUid])
 
-  useEffect(() => {
-    if (!isOwnProfile) return
-    let mounted = true
-    hasAnySuperAdmin()
-      .then((exists) => {
-        if (mounted) setCanClaimSuperAdmin(!exists)
-      })
-      .catch(() => {})
-    return () => {
-      mounted = false
-    }
-  }, [isOwnProfile, role])
-
-  if (isOwnProfile && isSuperAdmin) {
+  if (isOwnProfile && isAdmin) {
     return <Navigate to="/admin" replace />
   }
 
@@ -237,21 +220,6 @@ export default function Profile() {
     { id: 'rejected', label: 'Declined', count: rejectedHikes.length },
   ]
 
-  const handleClaimOwner = async () => {
-    try {
-      setRoleUpdating(true)
-      await setMyRole('superadmin')
-      toast.success(
-        'Superadmin role activated! You now have full dashboard access.',
-        'Superadmin Active'
-      )
-    } catch (err) {
-      toast.error(err.message)
-    } finally {
-      setRoleUpdating(false)
-    }
-  }
-
   const handleGuideApply = async (e) => {
     e.preventDefault()
     if (selectedGuideMountains.length === 0) {
@@ -272,7 +240,7 @@ export default function Profile() {
       setSelectedGuideMountains([])
       setGuideMountainSearch('')
       toast.success(
-        'Request sent! The Superadmin will verify your email and Facebook page.',
+        'Request sent! The Admin will verify your email and Facebook page.',
         'Guide Request Sent'
       )
     } catch (err) {
@@ -446,7 +414,7 @@ export default function Profile() {
               </div>
 
               {/* Role Shortcuts for Owner Only */}
-              {isOwnProfile && (isTourGuide || isSuperAdmin) && (
+              {isOwnProfile && (isTourGuide || isAdmin) && (
                 <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
                   {isTourGuide && (
                     <Link
@@ -458,7 +426,7 @@ export default function Profile() {
                     </Link>
                   )}
 
-                  {isSuperAdmin && (
+                  {isAdmin && (
                     <Link
                       to="/admin"
                       className="w-full btn bg-amber-500 hover:bg-amber-600 text-white justify-center text-sm"
@@ -470,33 +438,6 @@ export default function Profile() {
                 </div>
               )}
             </div>
-
-            {/* Owner Bootstrap Card (only when viewing own profile and no Superadmin exists) */}
-            {isOwnProfile && canClaimSuperAdmin && !isSuperAdmin && (
-              <div className="card p-5 bg-amber-50/90 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/60 space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <Crown className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                  <div className="text-sm">
-                    <p className="font-semibold text-amber-950 dark:text-amber-200">
-                      Claim Superadmin Access
-                    </p>
-                    <p className="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5 leading-relaxed">
-                      No Superadmin is assigned yet. Activate owner controls to manage peaks, climb proofs, and tour guides.
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  loading={roleUpdating}
-                  onClick={handleClaimOwner}
-                  className="w-full justify-center"
-                >
-                  <Crown className="h-4 w-4" />
-                  <span>Activate Superadmin</span>
-                </Button>
-              </div>
-            )}
 
             {/* Confirmed Tour Guide Card (owner only) */}
             {isOwnProfile && isTourGuide && (
@@ -519,7 +460,7 @@ export default function Profile() {
             )}
 
             {/* Hiker -> Tour Guide Verification Card (owner only) */}
-            {isOwnProfile && !isSuperAdmin && !isTourGuide && (
+            {isOwnProfile && !isAdmin && !isTourGuide && (
               <div className="card p-5 space-y-3">
                 {guideApplication?.status === 'pending' ? (
                   <div className="flex items-start gap-3">

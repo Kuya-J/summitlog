@@ -160,7 +160,7 @@ export default function GuideStudio() {
       setStatus(saved.status)
       setConfirmOpen(false)
       toast.success(
-        'Your Tour Guide Showcase has been submitted for Superadmin approval!',
+        'Your Tour Guide Showcase has been submitted for Admin approval!',
         'Showcase Submitted'
       )
     } catch (err) {
@@ -428,8 +428,8 @@ export default function GuideStudio() {
         title="Update Tour Guide Showcase"
         message={
           status === 'approved'
-            ? 'Updating your guide card will temporarily pause it from the Home page until the Superadmin re-approves your changes. Continue?'
-            : 'Submit your Tour Guide showcase details for Superadmin approval?'
+            ? 'Updating your guide card will temporarily pause it from the Home page until the Admin re-approves your changes. Continue?'
+            : 'Submit your Tour Guide showcase details for Admin approval?'
         }
         confirmLabel="Submit Update"
         variant="primary"
