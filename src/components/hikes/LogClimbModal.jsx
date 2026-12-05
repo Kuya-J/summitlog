@@ -20,7 +20,7 @@ import Button from '../ui/Button'
 const TODAY = new Date().toISOString().slice(0, 10)
 
 export default function LogClimbModal({ isOpen, onClose, onSuccess }) {
-  const { user, isSuperAdmin, refreshUser } = useAuth()
+  const { user, refreshUser } = useAuth()
   const toast = useToast()
   const { mountains } = useMountains()
   const { guides } = useAllGuides()
@@ -146,7 +146,7 @@ export default function LogClimbModal({ isOpen, onClose, onSuccess }) {
       if (result.status === 'pending') {
         setSubmittedPending(true)
         toast.success(
-          'Climb proof submitted! It will join the Leaderboard once verified by the Superadmin.',
+          'Climb proof submitted! It will join the Leaderboard once verified by the Admin.',
           'Climb Submitted'
         )
       } else {
@@ -162,7 +162,7 @@ export default function LogClimbModal({ isOpen, onClose, onSuccess }) {
         String(err?.message || '').includes('insufficient permissions')
       ) {
         const msg =
-          'Database permission denied: please paste and publish the updated firestore.rules in your database Rules console.'
+          'Unable to submit climb right now due to account permissions. Please sign out and sign in again.'
         setErrorMsg(msg)
         toast.error(msg, 'Permission Denied')
       } else {
@@ -213,7 +213,7 @@ export default function LogClimbModal({ isOpen, onClose, onSuccess }) {
                   Climb Submitted for Verification!
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
-                  To keep the SummitLog Leaderboard fair for every climber, the Superadmin will check your proof link before adding this ascent to the official rankings and Home page showcase.
+                  To keep the SummitLog Leaderboard fair for every climber, the Admin will check your proof link before adding this ascent to the official rankings and Home page showcase.
                 </p>
                 <Button variant="primary" onClick={handleClose} className="w-full justify-center">
                   Done

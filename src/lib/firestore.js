@@ -126,24 +126,28 @@ export const reviewGuideEmailApplication = async (email, decision, extra = {}) =
     { merge: true }
   )
 
-  // If a user with this Google email already exists in users, sync their role immediately!
-  const usersQuery = query(collection(db, COLLECTIONS.USERS), where('email', '==', emailKey))
-  const matchingUsers = await getDocs(usersQuery)
-  for (const userDoc of matchingUsers.docs) {
-    const currentRole = normalizeRole(userDoc.data()?.role)
-    if (currentRole !== 'admin') {
-      await updateUserRole(userDoc.id, decision === 'approved' ? 'tourguide' : 'hiker')
-    }
-  }
-
-  // Also check case-insensitive email match across users
+  // If a user with this Google email already exists in users (legacy field or private/info), sync their role immediately!
   const allUsersSnap = await getDocs(collection(db, COLLECTIONS.USERS))
-  for (const userDoc of allUsersSnap.docs) {
-    const uData = userDoc.data()
-    if (normalizeEmailKey(uData?.email) === emailKey && normalizeRole(uData?.role) !== 'admin') {
-      await updateUserRole(userDoc.id, decision === 'approved' ? 'tourguide' : 'hiker')
-    }
-  }
+  await Promise.all(
+    allUsersSnap.docs.map(async (userDoc) => {
+      const uData = userDoc.data()
+      if (normalizeRole(uData?.role) === 'admin') return
+      let docEmail = normalizeEmailKey(uData?.email)
+      if (!docEmail) {
+        try {
+          const privSnap = await getDoc(doc(db, COLLECTIONS.USERS, userDoc.id, 'private', 'info'))
+          if (privSnap.exists()) {
+            docEmail = normalizeEmailKey(privSnap.data()?.email)
+          }
+        } catch {
+          // Ignore unreadable private doc
+        }
+      }
+      if (docEmail === emailKey) {
+        await updateUserRole(userDoc.id, decision === 'approved' ? 'tourguide' : 'hiker')
+      }
+    })
+  )
 
   notifyDataUpdated()
 }
@@ -207,20 +211,44 @@ export const deleteMountain = async (mountainId) => {
 }
 
 // ===== TOUR GUIDE SHOWCASE =====
+const attachComputedRatings = async (guidesList) => {
+  return Promise.all(
+    guidesList.map(async (guide) => {
+      try {
+        const reviews = await getGuideReviews(guide.id)
+        const reviewsCount = reviews.length
+        const rating =
+          reviewsCount > 0
+            ? Number(
+                (
+                  reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviewsCount
+                ).toFixed(1)
+              )
+            : 0
+        return { ...guide, rating, reviewsCount }
+      } catch {
+        return { ...guide, rating: 0, reviewsCount: 0 }
+      }
+    })
+  )
+}
+
 export const getGuides = async () => {
   const snapshot = await getDocs(collection(db, COLLECTIONS.GUIDES))
-  return snapshot.docs
+  const approved = snapshot.docs
     .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
     .filter((g) => g.status === 'approved' || (!g.status && g.isFeatured === true))
-    .sort((a, b) => (b.rating || 5) - (a.rating || 5))
+  const withRatings = await attachComputedRatings(approved)
+  return withRatings.sort((a, b) => (b.rating || 0) - (a.rating || 0))
 }
 
 export const getAllGuides = async () => {
   const snapshot = await getDocs(collection(db, COLLECTIONS.GUIDES))
-  return snapshot.docs
+  const approved = snapshot.docs
     .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
     .filter((g) => g.status === 'approved' || !g.status)
-    .sort((a, b) => (b.rating || 5) - (a.rating || 5))
+  const withRatings = await attachComputedRatings(approved)
+  return withRatings.sort((a, b) => (b.rating || 0) - (a.rating || 0))
 }
 
 export const getGuidesByMountain = async (mountainId) => {
@@ -268,9 +296,11 @@ export const upsertMyGuideShowcase = async (uid, guideData) => {
 export const getAllGuidesForAdmin = async () => {
   const snapshot = await getDocs(collection(db, COLLECTIONS.GUIDES))
   const statusOrder = { pending: 0, approved: 1, rejected: 2 }
-  return snapshot.docs
-    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
-    .sort((a, b) => (statusOrder[a.status || 'approved'] ?? 1) - (statusOrder[b.status || 'approved'] ?? 1))
+  const list = snapshot.docs.map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
+  const withRatings = await attachComputedRatings(list)
+  return withRatings.sort(
+    (a, b) => (statusOrder[a.status || 'approved'] ?? 1) - (statusOrder[b.status || 'approved'] ?? 1)
+  )
 }
 
 export const reviewGuideShowcase = async (guideId, decision) => {
@@ -316,10 +346,6 @@ export const recalculateGuideRating = async (guideId) => {
         )
       : 0
 
-  await updateDoc(doc(db, COLLECTIONS.GUIDES, guideId), {
-    rating,
-    reviewsCount,
-  })
   notifyDataUpdated()
   return { rating, reviewsCount, reviews }
 }
@@ -391,7 +417,6 @@ export const createUser = async (uid, userData) => {
     uid,
     displayName: userData.displayName || 'Hiker',
     photoURL: userData.photoURL || '',
-    email: userEmail || userData.email || '',
     bio: userData.bio || '',
     role: initialRole,
     totalKm: 0,
@@ -402,7 +427,20 @@ export const createUser = async (uid, userData) => {
     updatedAt: serverTimestamp(),
   }
   await setDoc(docRef, payload, { merge: true })
-  return payload
+
+  // Store email privately in users/{uid}/private/info so public visitors cannot scrape emails
+  if (userEmail) {
+    try {
+      await setDoc(
+        doc(db, COLLECTIONS.USERS, uid, 'private', 'info'),
+        { email: userEmail, updatedAt: serverTimestamp() },
+        { merge: true }
+      )
+    } catch {
+      // Best-effort private email sync
+    }
+  }
+  return { ...payload, email: userEmail || userData.email || '' }
 }
 
 export const updateUser = async (uid, data) => {
@@ -420,12 +458,24 @@ export const updateUser = async (uid, data) => {
 
 export const getAllUsers = async () => {
   const snapshot = await getDocs(collection(db, COLLECTIONS.USERS))
-  return snapshot.docs
-    .map((d) => {
+  const list = await Promise.all(
+    snapshot.docs.map(async (d) => {
       const data = convertTimestamps(d.data())
-      return { id: d.id, uid: d.id, ...data, role: normalizeRole(data.role) }
+      let email = data.email || ''
+      if (!email) {
+        try {
+          const privSnap = await getDoc(doc(db, COLLECTIONS.USERS, d.id, 'private', 'info'))
+          if (privSnap.exists()) {
+            email = privSnap.data()?.email || ''
+          }
+        } catch {
+          // Ignore when caller is not authorized to read private info
+        }
+      }
+      return { id: d.id, uid: d.id, ...data, email, role: normalizeRole(data.role) }
     })
-    .sort((a, b) => (a.displayName || '').localeCompare(b.displayName || ''))
+  )
+  return list.sort((a, b) => (a.displayName || '').localeCompare(b.displayName || ''))
 }
 
 export const updateUserBadges = async (uid, badges = []) => {
@@ -572,7 +622,6 @@ export const submitClimbLog = async (user, climbInput) => {
     uid,
     userId: uid,
     userName: user.displayName || 'Climber',
-    userEmail: normalizeEmailKey(user.email),
     userPhoto: user.photoURL || '',
     userRole,
     mountainId: climbInput.mountainId,
