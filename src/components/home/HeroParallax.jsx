@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { Compass, MapPin } from 'lucide-react'
 
 export default function HeroParallax({ mountains = [] }) {
-
   const featuredPeaks = useMemo(() => {
     return [...mountains]
       .sort((a, b) => (Number(b.elevation) || 0) - (Number(a.elevation) || 0))
@@ -27,8 +26,8 @@ export default function HeroParallax({ mountains = [] }) {
       {/* Center Hero Copy & CTAs */}
       <div className="relative z-10 section-container py-8 sm:py-16 lg:py-20 text-center">
         <div className="max-w-5xl mx-auto">
-          <h1 className="font-alpine font-extrabold uppercase text-[clamp(2rem,8.4vw,5.75rem)] text-white leading-[1.02] whitespace-nowrap drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)] mb-4 sm:mb-6">
-            Every Climb <span className="text-sunrise-400">Has a Story.</span>
+          <h1 className="font-alpine font-bold text-[clamp(1.65rem,6.2vw,4.5rem)] text-white leading-[1.08] whitespace-nowrap drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)] mb-4 sm:mb-6">
+            Every Climb <span className="text-sunrise-400">Has a Story</span>
           </h1>
 
           <p className="text-sm sm:text-lg lg:text-xl text-slate-200/90 mb-7 sm:mb-10 max-w-2xl mx-auto leading-relaxed px-2">
