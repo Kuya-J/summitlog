@@ -44,25 +44,32 @@ export default function GuidesSection({ guides = [], loading = false }) {
             ))}
           </div>
         ) : guides.length === 0 ? (
-          <div className="card p-12 text-center max-w-xl mx-auto">
-            <ShieldCheck className="h-10 w-10 text-slate-400 mx-auto mb-3" aria-hidden="true" />
-            <h3 className="font-heading text-lg font-bold text-forest-950 dark:text-slate-50 mb-1">
-              No Approved Tour Guides Yet
+          <div className="card px-8 py-12 sm:py-14 text-center max-w-lg mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-forest-500/10 text-forest-700 dark:bg-sunrise-500/15 dark:text-sunrise-400 flex items-center justify-center mx-auto mb-4">
+              <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h3 className="font-heading text-lg sm:text-xl font-bold text-forest-950 dark:text-slate-50 mb-1.5">
+              Be Our First Accredited Guide
             </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-5">
-              Tour Guides verified and accepted by the Superadmin will showcase here automatically.
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-md mx-auto mb-6">
+              Are you a local mountain guide in the Philippines? Verify your profile to showcase your Facebook page and connect with hikers for free.
             </p>
             {user ? (
-              <Link to="/profile" className="btn btn-outline text-sm">
-                Apply as Tour Guide
+              <Link
+                to="/profile"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-forest-700 hover:bg-forest-800 dark:bg-sunrise-500 dark:hover:bg-sunrise-400 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+              >
+                <span>Apply as Tour Guide</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             ) : (
               <button
                 type="button"
                 onClick={openLoginModal}
-                className="btn btn-outline text-sm cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-forest-700 hover:bg-forest-800 dark:bg-sunrise-500 dark:hover:bg-sunrise-400 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors cursor-pointer"
               >
-                Apply as Tour Guide
+                <span>Apply as Tour Guide</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>

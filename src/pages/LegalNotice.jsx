@@ -119,14 +119,14 @@ export default function PrivacyPolicy() {
                 7. Contact Us
               </h2>
               <p>
-                Questions or data requests can be sent via our{' '}
+                Questions or data requests can be sent via{' '}
                 <a
                   href="https://www.facebook.com/code.write.debug.learn.build.repeat.improve.grow"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sunrise-600 dark:text-sunrise-400 font-medium hover:underline"
                 >
-                  Facebook Page
+                  Facebook
                 </a>
                 .
               </p>

@@ -5,11 +5,11 @@ import {
   Mountain,
   MapPin,
   Compass,
-  Info,
   Star,
   Trophy,
   ImageOff,
   Search,
+  ExternalLink,
 } from 'lucide-react'
 import { FacebookIcon } from '../components/home/GuidesSection'
 import { useMountain } from '../hooks/useMountain'
@@ -87,9 +87,19 @@ export default function MountainDetail() {
     distanceKm,
     coverImage,
     description,
+    mapLocation,
     trails = [],
-    tips,
   } = mountain
+
+  const mapQuery = (
+    mapLocation?.trim() || `${name || ''}${location ? `, ${location}` : ''}, Philippines`
+  ).trim()
+  const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
+    mapQuery
+  )}&t=p&z=12&ie=UTF8&iwloc=&output=embed`
+  const mapOpenUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    mapQuery
+  )}`
 
   return (
     <div className="flex-1 bg-slate-50/70 dark:bg-slate-950 py-10 lg:py-14">
@@ -103,7 +113,7 @@ export default function MountainDetail() {
         </Link>
 
         {/* Hero Cover Card */}
-        <div className="relative h-80 sm:h-[420px] rounded-3xl overflow-hidden mb-10 shadow-xl bg-slate-900">
+        <div className="relative h-72 sm:h-[380px] rounded-3xl overflow-hidden mb-7 shadow-xl bg-slate-900">
           {coverImage ? (
             <img
               src={coverImage}
@@ -120,100 +130,178 @@ export default function MountainDetail() {
               </span>
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent" />
-          <div className="absolute bottom-6 left-6 right-6 sm:bottom-10 sm:left-10 sm:right-10">
-            <div className="flex flex-wrap items-center gap-2.5 mb-3">
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider ${
-                  DIFFICULTY_STYLES[difficulty] || DIFFICULTY_STYLES.moderate
-                }`}
-              >
-                {difficulty}
-              </span>
-              <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-white text-xs font-semibold">
-                {elevation?.toLocaleString()} masl
-              </span>
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
+          <div className="absolute bottom-4 left-4 right-4 sm:bottom-8 sm:left-8 sm:right-8 flex flex-row items-end justify-between gap-3 sm:gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2">
+                <span
+                  className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider ${
+                    DIFFICULTY_STYLES[difficulty] || DIFFICULTY_STYLES.moderate
+                  }`}
+                >
+                  {difficulty}
+                </span>
+                <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/15 backdrop-blur-sm text-white text-[10px] sm:text-[11px] font-mono font-semibold">
+                  {elevation?.toLocaleString()} masl
+                </span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-5xl font-bold text-white leading-tight mb-1 sm:mb-1.5 truncate">
+                {name}
+              </h1>
+              <p className="inline-flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-slate-200 max-w-full">
+                <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sunrise-400 shrink-0" aria-hidden="true" />
+                <span className="truncate">{location}</span>
+              </p>
             </div>
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold text-white mb-2">
-              {name}
-            </h1>
-            <p className="inline-flex items-center gap-1.5 text-sm sm:text-base text-slate-200">
-              <MapPin className="h-4 w-4 text-sunrise-400 shrink-0" aria-hidden="true" />
-              <span>{location}</span>
-            </p>
+
+            {/* Compact Floating Mini-Map (Right Corner on Mobile, Tablet & Desktop) */}
+            <div className="relative w-28 h-24 sm:w-48 sm:h-32 md:w-64 md:h-40 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl ring-2 ring-white/25 bg-slate-900 shrink-0">
+              <iframe
+                title={`${name} map location`}
+                src={mapEmbedUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="w-full h-full border-0"
+                allowFullScreen
+              />
+              <a
+                href={mapOpenUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-slate-950/80 hover:bg-slate-950 text-white text-[9px] sm:text-[10px] font-semibold backdrop-blur-sm shadow transition-colors"
+              >
+                <span className="hidden sm:inline">Open Map</span>
+                <span className="sm:hidden">Map</span>
+                <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
 
-        {/* Main Content + Sidebar */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-8 space-y-8">
-            {/* Key Trail Facts */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <DetailStat
-                icon={Mountain}
-                label="Summit"
-                value={`${elevation?.toLocaleString()} masl`}
-              />
-              <DetailStat icon={Compass} label="Difficulty" value={difficulty} capitalize />
+        {/* Balanced 2-Column Editorial Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column: Unified Overview + Top Peak Climbers */}
+          <div className="lg:col-span-7 space-y-6">
+            <div className="card p-6 sm:p-7 space-y-6">
+              {/* Full-Width 2-Column Quick Facts Strip */}
+              <div className="grid grid-cols-2 divide-x divide-slate-200/80 dark:divide-slate-800 pb-5 border-b border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center justify-center sm:justify-start gap-3 pr-4 sm:px-4 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-sunrise-500/10 text-sunrise-600 dark:text-sunrise-400 flex items-center justify-center shrink-0">
+                    <Mountain className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Summit
+                    </p>
+                    <p className="font-mono text-sm sm:text-base font-bold text-forest-950 dark:text-slate-100 truncate">
+                      {elevation?.toLocaleString()} masl
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-center sm:justify-start gap-3 pl-4 sm:px-6 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-forest-500/10 dark:bg-emerald-500/15 text-forest-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Compass className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Difficulty
+                    </p>
+                    <p className="text-sm sm:text-base font-bold capitalize text-forest-950 dark:text-slate-100 truncate">
+                      {difficulty}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mountain Overview */}
+              <div>
+                <h2 className="font-heading text-lg font-bold text-forest-950 dark:text-slate-50 mb-2">
+                  About {name}
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {description}
+                </p>
+              </div>
+
+              {/* Trails & Safety Notes (if present) */}
+              {trails.length > 0 && (
+                <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800">
+                  <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+                    Established Trail Routes
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {normalizeTrails(trails, distanceKm).map((trail) => (
+                      <span
+                        key={trail.name}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-forest-50 dark:bg-slate-800 border border-forest-200/70 dark:border-slate-700 text-xs font-medium text-forest-800 dark:text-slate-200"
+                      >
+                        <span>{trail.name}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Overview */}
-            <div className="card p-6 sm:p-8">
-              <h2 className="font-heading text-xl font-bold text-forest-950 dark:text-slate-50 mb-3">
-                Mountain Overview
-              </h2>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{description}</p>
-            </div>
-
-            {/* Trails & Preparation */}
-            {(trails.length > 0 || tips) && (
-              <div className="card p-6 sm:p-8 space-y-6">
-                {trails.length > 0 && (
-                  <div>
-                    <h2 className="font-heading text-xl font-bold text-forest-950 dark:text-slate-50 mb-3">
-                      Established Trail Routes
-                    </h2>
-                    <div className="flex flex-wrap gap-2.5">
-                      {normalizeTrails(trails, distanceKm).map((trail) => (
-                        <span
-                          key={trail.name}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-forest-50 dark:bg-slate-800 border border-forest-200/70 dark:border-slate-700 text-sm font-medium text-forest-800 dark:text-slate-200"
-                        >
-                          <span>{trail.name}</span>
-                          {trail.distanceKm > 0 && (
-                            <span className="font-mono text-xs font-semibold text-sunrise-600 dark:text-sunrise-400">
-                              · {trail.distanceKm} km
-                            </span>
-                          )}
+            {/* Top Peak Climbers */}
+            {leaderboard.length > 0 && (
+              <div className="card p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-heading text-base font-bold text-forest-950 dark:text-slate-50 inline-flex items-center gap-2">
+                    <Trophy className="h-4 w-4 text-sunrise-500" />
+                    <span>Top Peak Climbers</span>
+                  </h2>
+                  <Link
+                    to="/leaderboard"
+                    className="text-xs font-semibold text-sunrise-600 dark:text-sunrise-400 hover:underline"
+                  >
+                    Full Board
+                  </Link>
+                </div>
+                <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                  {leaderboard.slice(0, 5).map((entry, idx) => (
+                    <div
+                      key={entry.uid}
+                      className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-sm"
+                    >
+                      <Link
+                        to={`/hikers/${entry.uid}`}
+                        className="flex items-center gap-2.5 min-w-0 group/hiker"
+                      >
+                        <span className="w-6 text-xs font-mono font-bold text-slate-400">
+                          #{idx + 1}
                         </span>
-                      ))}
+                        <img
+                          src={
+                            entry.photoURL ||
+                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${entry.uid}`
+                          }
+                          alt={entry.displayName}
+                          className="w-8 h-8 rounded-full object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
+                        />
+                        <span className="font-semibold text-forest-950 dark:text-slate-200 group-hover/hiker:text-sunrise-600 dark:group-hover/hiker:text-sunrise-400 transition-colors truncate">
+                          {entry.displayName}
+                        </span>
+                        <RoleBadge role={entry.role} size="xs" />
+                      </Link>
+                      <span className="font-mono text-xs font-bold text-sunrise-600 dark:text-sunrise-400 shrink-0">
+                        {Number((entry.totalMasl ?? entry.highestElevation ?? elevation) || 0).toLocaleString()} masl
+                      </span>
                     </div>
-                  </div>
-                )}
-
-                {tips && (
-                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 flex items-start gap-3">
-                    <Info className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <div>
-                      <h3 className="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-1">
-                        Permit & Safety Notes
-                      </h3>
-                      <p className="text-sm text-amber-800 dark:text-amber-300/90 leading-relaxed">
-                        {tips}
-                      </p>
-                    </div>
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
             )}
           </div>
 
-          {/* Right Sidebar: Guides & Top Climbers */}
-          <aside className="lg:col-span-4 space-y-6">
-            <div className="card p-6">
+          {/* Right Column: Accredited Guides */}
+          <aside className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+            {/* Accredited Guides Card */}
+            <div className="card p-5 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-heading text-lg font-bold text-forest-950 dark:text-slate-50">
+                  <h3 className="font-heading text-base font-bold text-forest-950 dark:text-slate-50">
                     Accredited Guides
                   </h3>
                   {!guidesLoading && guides.length > 0 && (
@@ -254,9 +342,9 @@ export default function MountainDetail() {
                   ))}
                 </div>
               ) : guides.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
                   No specific guides listed yet. Browse our{' '}
-                  <Link to="/guides" className="text-sunrise-600 hover:underline">
+                  <Link to="/guides" className="text-sunrise-600 dark:text-sunrise-400 font-medium hover:underline">
                     guide directory
                   </Link>
                   .
@@ -266,13 +354,13 @@ export default function MountainDetail() {
                   No guides matched “{guideSearch}”.
                 </p>
               ) : (
-                <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
                   {filteredMountainGuides.map((guide) => (
                     <div
                       key={guide.id}
-                      className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800"
+                      className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800"
                     >
-                      <div className="flex items-center gap-3 mb-3">
+                      <div className="flex items-center gap-3 mb-2.5">
                         <img
                           src={
                             guide.photoURL ||
@@ -280,7 +368,7 @@ export default function MountainDetail() {
                             'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=300'
                           }
                           alt={guide.name}
-                          className="w-11 h-11 rounded-full object-cover shrink-0"
+                          className="w-10 h-10 rounded-full object-cover shrink-0"
                           loading="lazy"
                         />
                         <div className="min-w-0 flex-1">
@@ -323,52 +411,6 @@ export default function MountainDetail() {
                 </div>
               )}
             </div>
-
-            {leaderboard.length > 0 && (
-              <div className="card p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-heading text-lg font-bold text-forest-950 dark:text-slate-50 inline-flex items-center gap-2">
-                    <Trophy className="h-4 w-4 text-sunrise-500" />
-                    <span>Top Peak Climbers</span>
-                  </h3>
-                  <Link
-                    to="/leaderboard"
-                    className="text-xs font-semibold text-sunrise-600 dark:text-sunrise-400 hover:underline"
-                  >
-                    Full Board
-                  </Link>
-                </div>
-                <div className="space-y-3">
-                  {leaderboard.slice(0, 5).map((entry, idx) => (
-                    <div key={entry.uid} className="flex items-center justify-between gap-3 text-sm">
-                      <Link
-                        to={`/hikers/${entry.uid}`}
-                        className="flex items-center gap-2.5 min-w-0 group/hiker"
-                      >
-                        <span className="w-6 text-xs font-mono font-bold text-slate-500">
-                          #{idx + 1}
-                        </span>
-                        <img
-                          src={
-                            entry.photoURL ||
-                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${entry.uid}`
-                          }
-                          alt={entry.displayName}
-                          className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0"
-                        />
-                        <span className="font-medium text-forest-950 dark:text-slate-200 group-hover/hiker:text-sunrise-600 dark:group-hover/hiker:text-sunrise-400 transition-colors truncate">
-                          {entry.displayName}
-                        </span>
-                        <RoleBadge role={entry.role} size="xs" />
-                      </Link>
-                      <span className="font-mono text-xs font-semibold text-sunrise-600 dark:text-sunrise-400 shrink-0">
-                        {Number((entry.totalMasl ?? entry.highestElevation ?? elevation) || 0).toLocaleString()} masl
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </aside>
         </div>
       </div>
@@ -378,24 +420,6 @@ export default function MountainDetail() {
         onClose={() => setActiveReviewGuide(null)}
         guide={activeReviewGuide}
       />
-    </div>
-  )
-}
-
-function DetailStat({ icon: Icon, label, value, capitalize = false }) {
-  return (
-    <div className="card p-4 sm:p-5">
-      <Icon className="h-4 w-4 text-sunrise-500 mb-2" aria-hidden="true" />
-      <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-medium">
-        {label}
-      </div>
-      <div
-        className={`text-base sm:text-lg font-heading font-bold text-forest-950 dark:text-slate-100 mt-0.5 ${
-          capitalize ? 'capitalize' : ''
-        }`}
-      >
-        {value}
-      </div>
     </div>
   )
 }

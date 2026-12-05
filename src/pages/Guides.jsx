@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { Search, X, MapPin } from 'lucide-react'
+import { Search, X, MapPin, RotateCcw } from 'lucide-react'
 import { useAllGuides } from '../hooks/useGuides'
 import { useMountains } from '../hooks/useMountains'
 import { GuideCard } from '../components/home/GuidesSection'
@@ -152,19 +152,25 @@ export default function Guides() {
               ))}
             </div>
           ) : filteredGuides.length === 0 ? (
-            <div className="card p-12 text-center max-w-lg mx-auto">
-              <h2 className="font-heading text-xl font-bold text-forest-950 dark:text-slate-50 mb-2">
+            <div className="card px-8 py-12 sm:py-14 text-center max-w-md mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                <Search className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h2 className="font-heading text-lg sm:text-xl font-bold text-forest-950 dark:text-slate-50 mb-1.5">
                 No matching guides
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
-                Try clearing your search or choosing another mountain range.
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mb-6">
+                {mountainQuery.trim()
+                  ? `No accredited guides are listed for “${mountainQuery.trim()}” yet. Try another peak or view all guides.`
+                  : 'Try clearing your filter or choosing another mountain.'}
               </p>
               <button
                 type="button"
                 onClick={handleClearMountain}
-                className="btn btn-outline"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-forest-700 hover:bg-forest-800 dark:bg-sunrise-500 dark:hover:bg-sunrise-400 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors cursor-pointer"
               >
-                Reset Filter
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Show All Guides</span>
               </button>
             </div>
           ) : (

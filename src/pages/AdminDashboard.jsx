@@ -165,6 +165,7 @@ export default function AdminDashboard() {
   const [mtnElevation, setMtnElevation] = useState('')
   const [mtnDifficulty, setMtnDifficulty] = useState('moderate')
   const [mtnCover, setMtnCover] = useState('')
+  const [mtnMapLocation, setMtnMapLocation] = useState('')
   const [mtnDesc, setMtnDesc] = useState('')
 
   const resetMountainForm = () => {
@@ -176,6 +177,7 @@ export default function AdminDashboard() {
     setMtnElevation('')
     setMtnDifficulty('moderate')
     setMtnCover('')
+    setMtnMapLocation('')
     setMtnDesc('')
   }
 
@@ -192,6 +194,7 @@ export default function AdminDashboard() {
     setMtnElevation(m.elevation ? String(m.elevation) : '')
     setMtnDifficulty(m.difficulty || 'moderate')
     setMtnCover(m.coverImage || '')
+    setMtnMapLocation(m.mapLocation || '')
     setMtnDesc(m.description || '')
     setMountainModalOpen(true)
   }
@@ -542,6 +545,7 @@ export default function AdminDashboard() {
             elevation: Number(mtnElevation) || 0,
             difficulty: mtnDifficulty,
             coverImage: mtnCover.trim(),
+            mapLocation: mtnMapLocation.trim(),
             description: mtnDesc.trim(),
           }
           if (isEditing) {
@@ -2435,6 +2439,19 @@ export default function AdminDashboard() {
                     />
                   </div>
                 )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Map Location / Coordinates (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 6.9875, 125.2708 or Mt. Apo, Davao del Sur"
+                  value={mtnMapLocation}
+                  onChange={(e) => setMtnMapLocation(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm"
+                />
               </div>
 
               <div>

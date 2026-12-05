@@ -373,11 +373,11 @@ export function PodiumCard({ entry, rank, metric }) {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 mt-0.5 w-full min-w-0">
+          <div className="flex flex-col items-center justify-center gap-1 mt-0.5 w-full min-w-0">
             <h3 className="font-heading text-xs sm:text-lg font-bold text-forest-950 dark:text-slate-50 group-hover/hiker:text-sunrise-600 dark:group-hover/hiker:text-sunrise-400 transition-colors truncate max-w-full">
               {entry.displayName}
             </h3>
-            <span className="hidden sm:inline-flex">
+            <span className="inline-flex">
               <RoleBadge role={entry.role} size="xs" />
             </span>
           </div>

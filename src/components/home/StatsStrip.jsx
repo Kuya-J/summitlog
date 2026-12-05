@@ -11,7 +11,7 @@ export default function StatsStrip() {
       value: Number(stats.mountainsCount || 0).toLocaleString(),
       unit: '',
       caption: 'Peaks listed',
-      badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+      badgeClass: 'bg-forest-500/10 text-forest-700 dark:bg-forest-500/15 dark:text-forest-300',
     },
     {
       icon: Flame,
@@ -19,7 +19,7 @@ export default function StatsStrip() {
       value: Number(stats.totalMasl || 0).toLocaleString(),
       unit: 'masl',
       caption: 'Verified summits',
-      badgeClass: 'bg-sunrise-500/10 text-sunrise-600 dark:text-sunrise-400',
+      badgeClass: 'bg-sunrise-500/10 text-sunrise-600 dark:bg-sunrise-500/15 dark:text-sunrise-400',
     },
     {
       icon: Users,
@@ -27,7 +27,7 @@ export default function StatsStrip() {
       value: Number(stats.hikersCount || 0).toLocaleString(),
       unit: '',
       caption: 'Registered',
-      badgeClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+      badgeClass: 'bg-forest-500/10 text-forest-700 dark:bg-forest-500/15 dark:text-forest-300',
     },
     {
       icon: Award,
@@ -35,7 +35,7 @@ export default function StatsStrip() {
       value: Number(stats.guidesCount || 0).toLocaleString(),
       unit: '',
       caption: 'Approved locals',
-      badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+      badgeClass: 'bg-sunrise-500/10 text-sunrise-600 dark:bg-sunrise-500/15 dark:text-sunrise-400',
     },
   ]
 

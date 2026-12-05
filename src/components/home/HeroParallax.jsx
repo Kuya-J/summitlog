@@ -1,10 +1,8 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Compass, Trophy, MapPin } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
+import { Compass, MapPin } from 'lucide-react'
 
 export default function HeroParallax({ mountains = [] }) {
-  const { user, isSuperAdmin } = useAuth()
 
   const featuredPeaks = useMemo(() => {
     return [...mountains]
@@ -29,7 +27,7 @@ export default function HeroParallax({ mountains = [] }) {
       {/* Center Hero Copy & CTAs */}
       <div className="relative z-10 section-container py-8 sm:py-16 lg:py-20 text-center">
         <div className="max-w-5xl mx-auto">
-          <h1 className="font-display font-bold text-[clamp(1.5rem,6.2vw,4.5rem)] text-white tracking-tight leading-[1.1] whitespace-nowrap mb-4 sm:mb-6">
+          <h1 className="font-alpine font-extrabold uppercase text-[clamp(2rem,8.4vw,5.75rem)] text-white leading-[1.02] whitespace-nowrap drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)] mb-4 sm:mb-6">
             Every Climb <span className="text-sunrise-400">Has a Story.</span>
           </h1>
 
@@ -37,23 +35,14 @@ export default function HeroParallax({ mountains = [] }) {
             Track your ascents, compete on verified trail leaderboards, and connect with accredited local tour guides across the archipelago.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-8 sm:mb-12">
+          <div className="flex items-center justify-center mb-8 sm:mb-12">
             <Link
               to="/mountains"
-              className="w-full sm:w-auto btn bg-sunrise-500 hover:bg-sunrise-600 text-white px-7 py-3.5 text-base font-semibold shadow-lg shadow-sunrise-500/30"
+              className="w-full sm:w-auto btn bg-forest-700 hover:bg-forest-600 dark:bg-sunrise-500 dark:hover:bg-sunrise-400 text-white px-7 py-3.5 text-base font-semibold shadow-lg shadow-black/30"
             >
               <Compass className="h-5 w-5" aria-hidden="true" />
               <span>Explore Mountains</span>
             </Link>
-            {user && (
-              <Link
-                to={isSuperAdmin ? '/admin' : '/profile'}
-                className="w-full sm:w-auto btn bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-sm px-7 py-3.5 text-base font-semibold"
-              >
-                <Trophy className="h-5 w-5 text-sunrise-300" aria-hidden="true" />
-                <span>{isSuperAdmin ? 'Open Dashboard' : 'View My Climb Log'}</span>
-              </Link>
-            )}
           </div>
 
           {/* Live Featured Peaks Pills from Database */}

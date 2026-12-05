@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Coffee } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -13,76 +13,76 @@ function FacebookIcon({ className }) {
 
 export default function Footer() {
   return (
-    <footer className="bg-forest-950 text-slate-300 border-t border-forest-900 mt-auto">
-      <div className="section-container py-14 lg:py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-12 border-b border-forest-900/80">
+    <footer className="relative bg-slate-950 text-slate-300 border-t border-white/10 mt-auto overflow-hidden">
+      {/* Subtle Top Accent Line */}
+      <div
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sunrise-500/50 to-transparent pointer-events-none"
+        aria-hidden="true"
+      />
+
+      <div className="section-container py-12 lg:py-16 relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-10 border-b border-white/10">
           {/* Brand Column */}
-          <div className="sm:col-span-2 lg:col-span-5">
-            <Link to="/" className="inline-flex items-center gap-2.5 mb-2">
+          <div className="sm:col-span-2 lg:col-span-5 space-y-4">
+            <Link to="/" className="inline-flex items-center">
               <img
                 src="/logo.png"
                 alt="SummitLog logo"
-                className="h-12 w-auto rounded-xl shrink-0"
+                className="h-12 w-auto object-contain"
               />
             </Link>
-            <p className="font-body italic font-medium text-sunrise-400 text-sm mb-3">
-              “Every Climb Has a Story.”
+            <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
+              The community hub for Philippine mountain hikers. Track verified summits, climb the leaderboard, and connect with accredited local trail guides.
             </p>
-            <p className="text-sm text-slate-400 leading-relaxed max-w-sm mb-6">
-              The premier community for Philippine mountain hikers. Track every summit, compete on mountain leaderboards, and connect with certified local trail guides.
-            </p>
-            <Link
-              to="/buy-me-a-coffee"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-300 text-sm font-medium transition-colors"
-            >
-              <Coffee className="h-4 w-4" aria-hidden="true" />
-              <span>Support SummitLog</span>
-            </Link>
           </div>
 
           {/* Explore Links */}
-          <div className="lg:col-span-3">
-            <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Explore</h4>
-            <ul className="space-y-3 text-sm text-slate-400">
+          <div className="lg:col-span-2">
+            <h4 className="text-white font-heading font-semibold text-xs uppercase tracking-widest mb-4">
+              Explore
+            </h4>
+            <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
-                <Link to="/" className="hover:text-sunrise-400 transition-colors">
+                <Link to="/" className="hover:text-white transition-colors">
                   Home
                 </Link>
               </li>
               <li>
-                <Link to="/mountains" className="hover:text-sunrise-400 transition-colors">
-                  Mountains Directory
+                <Link to="/mountains" className="hover:text-white transition-colors">
+                  Mountains
                 </Link>
               </li>
               <li>
-                <Link to="/leaderboard" className="hover:text-sunrise-400 transition-colors">
-                  Hiker Leaderboard
+                <Link to="/leaderboard" className="hover:text-white transition-colors">
+                  Leaderboard
                 </Link>
               </li>
               <li>
-                <Link to="/guides" className="hover:text-sunrise-400 transition-colors">
-                  Certified Tour Guides
+                <Link to="/guides" className="hover:text-white transition-colors">
+                  Tour Guides
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Account & Legal */}
+          {/* Community & Legal */}
           <div className="lg:col-span-2">
-            <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Support & Legal</h4>
-            <ul className="space-y-3 text-sm text-slate-400">
+            <h4 className="text-white font-heading font-semibold text-xs uppercase tracking-widest mb-4">
+              Community
+            </h4>
+            <ul className="space-y-2.5 text-sm text-slate-400">
               <li>
-                <Link to="/sponsors" className="hover:text-sunrise-400 transition-colors">
-                  Community Sponsors
+                <Link to="/sponsors" className="hover:text-white transition-colors">
+                  Sponsors
                 </Link>
               </li>
               <li>
-                <Link to="/buy-me-a-coffee" className="hover:text-sunrise-400 transition-colors">
+                <Link to="/buy-me-a-coffee" className="hover:text-white transition-colors">
                   Buy Me a Coffee
                 </Link>
               </li>
               <li>
-                <Link to="/privacy-policy" className="hover:text-sunrise-400 transition-colors">
+                <Link to="/privacy-policy" className="hover:text-white transition-colors">
                   Privacy Policy
                 </Link>
               </li>
@@ -90,26 +90,31 @@ export default function Footer() {
           </div>
 
           {/* Connect */}
-          <div className="lg:col-span-2">
-            <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Follow us</h4>
-            <div className="flex items-center gap-2.5">
-              <a
-                href="https://www.facebook.com/code.write.debug.learn.build.repeat.improve.grow"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-10 h-10 rounded-xl bg-forest-900 hover:bg-sunrise-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
-                aria-label="SummitLog on Facebook"
-              >
-                <FacebookIcon className="h-4 w-4" />
-              </a>
-            </div>
+          <div className="lg:col-span-3">
+            <h4 className="text-white font-heading font-semibold text-xs uppercase tracking-widest mb-4">
+              Follow Us
+            </h4>
+            <p className="text-xs text-slate-400 leading-relaxed mb-3.5">
+              Connect for trail updates, feature releases, and community highlights on Facebook.
+            </p>
+            <a
+              href="https://www.facebook.com/code.write.debug.learn.build.repeat.improve.grow"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-[#1877F2] border border-white/10 hover:border-[#1877F2] text-slate-200 hover:text-white text-xs font-semibold transition-all"
+              aria-label="Follow on Facebook"
+            >
+              <FacebookIcon className="h-4 w-4 shrink-0" />
+              <span>Facebook</span>
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+            </a>
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
+        <div className="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-500">
           <p>© {CURRENT_YEAR} SummitLog. Built for Philippine mountain hikers.</p>
-          <p className="text-center sm:text-right">
-            "Every Climb Has a Story."
+          <p className="font-medium italic text-sunrise-400/90">
+            “Every Climb Has a Story.”
           </p>
         </div>
       </div>

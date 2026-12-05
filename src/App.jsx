@@ -6,6 +6,7 @@ import { ToastProvider } from './context/ToastContext'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import LoginModal from './components/auth/LoginModal'
+import FloatingAIBot from './components/ui/FloatingAIBot'
 import Home from './pages/Home'
 import Mountains from './pages/Mountains'
 import MountainDetail from './pages/MountainDetail'
@@ -129,6 +130,7 @@ function AppShell() {
         {!isAdminRoute && <Footer />}
       </div>
       <LoginModal />
+      {!isAdminRoute && <FloatingAIBot />}
     </>
   )
 }

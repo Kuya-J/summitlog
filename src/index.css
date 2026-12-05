@@ -3,41 +3,41 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-forest-50: #f0f4f0;
-  --color-forest-100: #dce8dc;
-  --color-forest-200: #bcd2bc;
-  --color-forest-300: #8db88d;
-  --color-forest-400: #5c945c;
-  --color-forest-500: #3a703a;
-  --color-forest-600: #2d582d;
-  --color-forest-700: #244524;
-  --color-forest-800: #1f381f;
-  --color-forest-900: #1b2f1b;
-  --color-forest-950: #0d180d;
+  --color-forest-50: #f2f7f3;
+  --color-forest-100: #dfece2;
+  --color-forest-200: #bed9c5;
+  --color-forest-300: #8dbf9b;
+  --color-forest-400: #559e6d;
+  --color-forest-500: #2f7d4f;
+  --color-forest-600: #22623d;
+  --color-forest-700: #1b4d31;
+  --color-forest-800: #163d28;
+  --color-forest-900: #113020;
+  --color-forest-950: #091c12;
 
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
-  --color-slate-950: #020617;
+  --color-slate-50: #f7f9f7;
+  --color-slate-100: #edf2ee;
+  --color-slate-200: #dce4de;
+  --color-slate-300: #c2cfc6;
+  --color-slate-400: #8fa096;
+  --color-slate-500: #62746a;
+  --color-slate-600: #46574e;
+  --color-slate-700: #314038;
+  --color-slate-800: #1d2923;
+  --color-slate-900: #131c17;
+  --color-slate-950: #0b110e;
 
-  --color-sunrise-50: #fff7ed;
-  --color-sunrise-100: #ffedd5;
-  --color-sunrise-200: #fed7aa;
-  --color-sunrise-300: #fdba74;
-  --color-sunrise-400: #fb923c;
-  --color-sunrise-500: #f97316;
-  --color-sunrise-600: #ea580c;
-  --color-sunrise-700: #c2410c;
-  --color-sunrise-800: #9a3412;
-  --color-sunrise-900: #7c2d12;
-  --color-sunrise-950: #431407;
+  --color-sunrise-50: #fff8f1;
+  --color-sunrise-100: #feecdc;
+  --color-sunrise-200: #fcd9bd;
+  --color-sunrise-300: #fdba8c;
+  --color-sunrise-400: #f98c45;
+  --color-sunrise-500: #e86a1f;
+  --color-sunrise-600: #cc5312;
+  --color-sunrise-700: #a64010;
+  --color-sunrise-800: #843312;
+  --color-sunrise-900: #6b2b13;
+  --color-sunrise-950: #3a1407;
 
   --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
   --font-sans: 'DM Sans', system-ui, sans-serif;
@@ -76,19 +76,19 @@
 
 @layer base {
   :root {
-    --bg: #ffffff;
-    --text: #1b2f1b;
-    --text-muted: #475569;
-    --accent: #ea580c;
-    --accent-hover: #c2410c;
+    --bg: #f7f9f7;
+    --text: #113020;
+    --text-muted: #46574e;
+    --accent: #1b4d31;
+    --accent-hover: #163d28;
   }
 
   .dark {
-    --bg: #020617;
-    --text: #f8fafc;
-    --text-muted: #94a3b8;
-    --accent: #fb923c;
-    --accent-hover: #fdba74;
+    --bg: #0b110e;
+    --text: #f7f9f7;
+    --text-muted: #8fa096;
+    --accent: #e86a1f;
+    --accent-hover: #f98c45;
   }
 
   * {
@@ -134,6 +134,11 @@
   letter-spacing: -0.025em;
 }
 
+@utility font-alpine {
+  font-family: 'Barlow Condensed', var(--font-family-display);
+  letter-spacing: 0.03em;
+}
+
 @utility font-heading {
   font-family: var(--font-family-heading);
   letter-spacing: -0.02em;
@@ -157,19 +162,19 @@
 
 @layer components {
   .btn-primary {
-    @apply btn bg-sunrise-500 text-white hover:bg-sunrise-600 focus-visible:ring-sunrise-500 shadow-md shadow-sunrise-500/25;
+    @apply btn bg-forest-700 text-white hover:bg-forest-800 focus-visible:ring-forest-600 shadow-md shadow-forest-900/20 dark:bg-sunrise-500 dark:hover:bg-sunrise-400 dark:focus-visible:ring-sunrise-400 dark:shadow-sunrise-500/25;
   }
 
   .btn-secondary {
-    @apply btn bg-forest-600 text-white hover:bg-forest-700 focus-visible:ring-forest-500;
+    @apply btn bg-sunrise-500 text-white hover:bg-sunrise-600 focus-visible:ring-sunrise-500 shadow-md shadow-sunrise-500/20 dark:bg-forest-600 dark:hover:bg-forest-500 dark:focus-visible:ring-forest-400;
   }
 
   .btn-outline {
-    @apply btn border-2 border-forest-600 text-forest-700 hover:bg-forest-50 focus-visible:ring-forest-500 dark:border-forest-400 dark:text-forest-300 dark:hover:bg-forest-900/40;
+    @apply btn border-2 border-forest-700 text-forest-800 hover:bg-forest-50 focus-visible:ring-forest-600 dark:border-sunrise-400/75 dark:text-sunrise-300 dark:hover:bg-sunrise-500/10 dark:focus-visible:ring-sunrise-400;
   }
 
   .btn-ghost {
-    @apply btn text-forest-700 hover:bg-forest-100/80 dark:text-slate-300 dark:hover:bg-slate-800;
+    @apply btn text-forest-800 hover:bg-forest-100/80 dark:text-slate-300 dark:hover:bg-slate-800;
   }
 
   .glass-nav {
@@ -340,4 +345,42 @@
   transform: translateX(-160%) skewX(-20deg);
   animation: sticker-shine 5.5s ease-in-out infinite;
   pointer-events: none;
+}
+
+@keyframes ai-bot-bounce {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-7px) scale(1.03);
+  }
+  65% {
+    transform: translateY(0) scale(0.98);
+  }
+  80% {
+    transform: translateY(-3px) scale(1.01);
+  }
+}
+
+@keyframes ai-eye-blink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+.ai-bot-bounce {
+  animation: ai-bot-bounce 2.8s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+}
+
+.ai-bot-bounce:hover {
+  animation-play-state: paused;
+}
+
+.ai-eye-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ai-eye-blink 4.2s ease-in-out infinite;
 }
