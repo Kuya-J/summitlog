@@ -85,7 +85,7 @@ function AppShell() {
   return (
     <>
       <ScrollToTop />
-      <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-forest-950 dark:text-slate-100">
+      <div className="min-h-screen flex flex-col overflow-x-clip bg-white dark:bg-slate-950 text-forest-950 dark:text-slate-100">
         {!isAdminRoute && <Navbar />}
         <main className={`flex-1 flex flex-col ${isAdminRoute || isHomeRoute ? '' : 'pt-20 lg:pt-24'}`}>
           <Routes>

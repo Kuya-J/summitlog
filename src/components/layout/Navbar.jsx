@@ -105,14 +105,14 @@ export default function Navbar() {
                 </Link>
 
                 {/* Desktop Navigation */}
-                <div className="hidden lg:flex items-center gap-1 xl:gap-1.5">
+                <div className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 min-w-0">
                   {NAV_LINKS.map((link) => {
                     const active = isLinkActive(link.path)
                     return (
                       <Link
                         key={link.path}
                         to={link.path}
-                        className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+                        className={`relative inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 rounded-xl text-[13px] xl:text-sm font-medium transition-colors whitespace-nowrap ${
                           isOverHero
                             ? active
                               ? 'text-sunrise-300 bg-white/15'
@@ -259,7 +259,7 @@ export default function Navbar() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18 }}
-                className="lg:hidden mt-2 rounded-2xl overflow-hidden bg-white/90 dark:bg-slate-950/90 backdrop-blur-xl border border-slate-200/70 dark:border-slate-800 shadow-2xl"
+                className="lg:hidden mt-2 rounded-2xl overflow-hidden bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border border-slate-200/70 dark:border-slate-800 shadow-2xl max-h-[calc(100dvh-5.5rem)] overflow-y-auto"
               >
                 <div className="p-4 space-y-1">
                   {NAV_LINKS.map((link) => {

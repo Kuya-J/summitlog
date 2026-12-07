@@ -25,10 +25,22 @@ const ROLE_CONFIG = {
   },
 }
 
-export default function RoleBadge({ role, size = 'sm', className = '' }) {
+export default function RoleBadge({ role, size = 'sm', iconOnly = false, className = '' }) {
   const normalized = normalizeRole(role)
   const config = ROLE_CONFIG[normalized] || ROLE_CONFIG.hiker
   const Icon = config.icon
+
+  if (iconOnly) {
+    return (
+      <span
+        title={config.fullLabel}
+        aria-label={config.fullLabel}
+        className={`inline-flex items-center justify-center w-4 h-4 rounded-full bg-white dark:bg-slate-900 shadow-sm ${config.classes} ${className}`}
+      >
+        <Icon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+      </span>
+    )
+  }
 
   const isXs = size === 'xs'
   const sizeClasses = isXs

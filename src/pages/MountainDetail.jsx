@@ -10,8 +10,10 @@ import {
   ImageOff,
   Search,
   ExternalLink,
+  X,
 } from 'lucide-react'
 import { FacebookIcon } from '../components/home/GuidesSection'
+import MountainWeatherCard from '../components/mountains/MountainWeatherCard'
 import { useMountain } from '../hooks/useMountain'
 import { useGuidesByMountain } from '../hooks/useGuides'
 import { useLeaderboard } from '../hooks/useLeaderboard'
@@ -30,6 +32,7 @@ export default function MountainDetail() {
   const { guides, loading: guidesLoading } = useGuidesByMountain(id)
   const { leaderboard } = useLeaderboard(id, 'totalMasl', 5)
   const [activeReviewGuide, setActiveReviewGuide] = useState(null)
+  const [mapModalOpen, setMapModalOpen] = useState(false)
   const [guideSearch, setGuideSearch] = useState('')
 
   const filteredMountainGuides = guideSearch.trim()
@@ -154,8 +157,18 @@ export default function MountainDetail() {
               </p>
             </div>
 
-            {/* Compact Floating Mini-Map (Right Corner on Mobile, Tablet & Desktop) */}
-            <div className="relative w-28 h-24 sm:w-48 sm:h-32 md:w-64 md:h-40 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl ring-2 ring-white/25 bg-slate-900 shrink-0">
+            {/* Mobile: Clean Map Button that opens a centered Map Popup */}
+            <button
+              type="button"
+              onClick={() => setMapModalOpen(true)}
+              className="sm:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-semibold shadow-lg transition-colors cursor-pointer shrink-0"
+            >
+              <MapPin className="h-3.5 w-3.5 text-sunrise-400 shrink-0" aria-hidden="true" />
+              <span>Map</span>
+            </button>
+
+            {/* Tablet & Desktop: Floating Mini-Map */}
+            <div className="hidden sm:block relative sm:w-48 sm:h-32 md:w-64 md:h-40 rounded-2xl overflow-hidden shadow-2xl ring-2 ring-white/25 bg-slate-900 shrink-0">
               <iframe
                 title={`${name} map location`}
                 src={mapEmbedUrl}
@@ -168,15 +181,17 @@ export default function MountainDetail() {
                 href={mapOpenUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-slate-950/80 hover:bg-slate-950 text-white text-[9px] sm:text-[10px] font-semibold backdrop-blur-sm shadow transition-colors"
+                className="absolute top-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/80 hover:bg-slate-950 text-white text-[10px] font-semibold backdrop-blur-sm shadow transition-colors"
               >
-                <span className="hidden sm:inline">Open Map</span>
-                <span className="sm:hidden">Map</span>
+                <span>Open Map</span>
                 <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
               </a>
             </div>
           </div>
         </div>
+
+        {/* Compact Live Trail Weather Bar (immediately visible below Hero) */}
+        <MountainWeatherCard mountain={mountain} />
 
         {/* Balanced 2-Column Editorial Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -267,23 +282,32 @@ export default function MountainDetail() {
                     >
                       <Link
                         to={`/hikers/${entry.uid}`}
-                        className="flex items-center gap-2.5 min-w-0 group/hiker"
+                        className="flex items-center gap-2.5 min-w-0 flex-1 group/hiker"
                       >
-                        <span className="w-6 text-xs font-mono font-bold text-slate-400">
+                        <span className="w-5 sm:w-6 text-xs font-mono font-bold text-slate-400 shrink-0">
                           #{idx + 1}
                         </span>
-                        <img
-                          src={
-                            entry.photoURL ||
-                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${entry.uid}`
-                          }
-                          alt={entry.displayName}
-                          className="w-8 h-8 rounded-full object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
-                        />
+                        <div className="relative shrink-0">
+                          <img
+                            src={
+                              entry.photoURL ||
+                              `https://api.dicebear.com/7.x/avataaars/svg?seed=${entry.uid}`
+                            }
+                            alt={entry.displayName}
+                            className="w-8 h-8 rounded-full object-cover bg-slate-100 dark:bg-slate-800"
+                          />
+                          <RoleBadge
+                            role={entry.role}
+                            iconOnly
+                            className="sm:hidden absolute -bottom-0.5 -right-0.5"
+                          />
+                        </div>
                         <span className="font-semibold text-forest-950 dark:text-slate-200 group-hover/hiker:text-sunrise-600 dark:group-hover/hiker:text-sunrise-400 transition-colors truncate">
                           {entry.displayName}
                         </span>
-                        <RoleBadge role={entry.role} size="xs" />
+                        <span className="hidden sm:inline-flex shrink-0">
+                          <RoleBadge role={entry.role} size="xs" />
+                        </span>
                       </Link>
                       <span className="font-mono text-xs font-bold text-sunrise-600 dark:text-sunrise-400 shrink-0">
                         {Number((entry.totalMasl ?? entry.highestElevation ?? elevation) || 0).toLocaleString()} masl
@@ -420,6 +444,64 @@ export default function MountainDetail() {
         onClose={() => setActiveReviewGuide(null)}
         guide={activeReviewGuide}
       />
+
+      {/* Centered Map Popup Modal (Mobile) */}
+      {mapModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setMapModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${name} map`}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 flex items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800">
+              <div className="min-w-0">
+                <h3 className="font-heading text-sm font-bold text-forest-950 dark:text-slate-50 truncate">
+                  {name}
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  {location}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMapModalOpen(false)}
+                aria-label="Close map"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-forest-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="w-full h-72 bg-slate-100 dark:bg-slate-950">
+              <iframe
+                title={`${name} terrain map`}
+                src={mapEmbedUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="w-full h-full border-0"
+                allowFullScreen
+              />
+            </div>
+
+            <div className="px-4 py-3 flex items-center justify-end bg-slate-50/80 dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800">
+              <a
+                href={mapOpenUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary text-xs py-2 px-4"
+              >
+                <span>Open in Google Maps</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

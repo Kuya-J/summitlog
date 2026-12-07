@@ -49,12 +49,12 @@ export default function BuyMeACoffee() {
   const [qrLoadFailed, setQrLoadFailed] = useState(false)
 
   return (
-    <div className="flex-1 bg-slate-50/70 dark:bg-slate-950 py-10 lg:py-14">
-      <div className="section-container max-w-5xl space-y-10">
+    <div className="flex-1 bg-slate-50/70 dark:bg-slate-950 py-8 sm:py-10 lg:py-14">
+      <div className="section-container max-w-5xl space-y-7 sm:space-y-10">
         <div>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-sunrise-600 dark:hover:text-sunrise-400 mb-6 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-sunrise-600 dark:hover:text-sunrise-400 mb-5 sm:mb-6 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back to Home</span>
@@ -66,32 +66,32 @@ export default function BuyMeACoffee() {
               <span>Support the Community</span>
             </span>
             <h1 className="section-title mb-3">Buy Me a Coffee</h1>
-            <p className="text-slate-600 dark:text-slate-400 text-base leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">
               SummitLog is independently built for Philippine mountaineers—completely free and ad-free. If the platform helps you plan climbs or track your summits, you can fuel its upkeep by scanning the QR code below.
             </p>
           </div>
         </div>
 
         {/* Main 2-Column Layout: QR Card + Where Your Coffee Goes */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Left: Scan QR Code Card */}
           <div className="lg:col-span-5 lg:sticky lg:top-24">
-            <div className="card p-6 sm:p-7 text-center">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-semibold mb-5">
-                <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+            <div className="card p-5 sm:p-7 text-center">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-semibold mb-4 sm:mb-5">
+                <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Scan via InstaPay / E-Wallet</span>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200 dark:border-slate-700 shadow-inner inline-block mx-auto mb-5">
+              <div className="p-3 sm:p-4 rounded-2xl bg-white border border-slate-200 dark:border-slate-700 shadow-inner w-full max-w-[240px] sm:max-w-[260px] mx-auto mb-4 sm:mb-5">
                 {!qrLoadFailed ? (
                   <img
                     src={customQrUrl}
                     alt="Support SummitLog InstaPay QR Code"
                     onError={() => setQrLoadFailed(true)}
-                    className="w-60 sm:w-64 h-auto object-contain mx-auto rounded-lg"
+                    className="w-full h-auto object-contain mx-auto rounded-lg"
                   />
                 ) : (
-                  <div className="w-60 h-60 flex flex-col items-center justify-center text-slate-400 gap-2">
+                  <div className="aspect-square w-full flex flex-col items-center justify-center text-slate-400 gap-2">
                     <QrCode className="h-10 w-10" />
                     <span className="text-xs">QR Code Unavailable</span>
                   </div>
@@ -108,8 +108,8 @@ export default function BuyMeACoffee() {
           </div>
 
           {/* Right: Where Your Coffee Goes + Sponsor Sticker Perk */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="card p-6 sm:p-7">
+          <div className="lg:col-span-7 space-y-6 min-w-0">
+            <div className="card p-5 sm:p-7">
               <div className="flex items-center gap-2.5 mb-5">
                 <div className="w-9 h-9 rounded-xl bg-sunrise-500/10 text-sunrise-600 dark:text-sunrise-400 flex items-center justify-center shrink-0">
                   <Heart className="h-4 w-4" aria-hidden="true" />
@@ -152,7 +152,7 @@ export default function BuyMeACoffee() {
             </div>
 
             {/* Coffee Sponsor Collectible Sticker Perk */}
-            <div className="rounded-2xl bg-gradient-to-br from-forest-900 via-forest-800 to-slate-900 p-6 text-white shadow-xl flex flex-col sm:flex-row items-center gap-5">
+            <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-forest-900 via-forest-800 to-slate-900 p-5 sm:p-6 text-white shadow-xl flex flex-col sm:flex-row items-center gap-5">
               <div className="sticker-badge sticker-badge-unlocked -rotate-2 rounded-2xl p-3.5 w-32 shrink-0 bg-gradient-to-br from-amber-400 via-orange-500 to-amber-600 text-white ring-2 ring-white/90 shadow-lg shadow-amber-500/35 flex flex-col items-center text-center select-none">
                 <div className="sticker-medal-float w-9 h-9 rounded-full bg-white/20 backdrop-blur-sm border border-white/40 flex items-center justify-center mb-1.5">
                   <Coffee className="h-4 w-4 text-white" />
