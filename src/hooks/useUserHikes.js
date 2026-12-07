@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getUserHikes } from '../lib/firestore'
+import { formatAppError } from '../lib/constants'
 
 export function useUserHikes(uid, { approvedOnly = false } = {}) {
   const [hikes, setHikes] = useState([])
@@ -18,7 +19,7 @@ export function useUserHikes(uid, { approvedOnly = false } = {}) {
       setHikes(data || [])
       setError(null)
     } catch (err) {
-      setError(err.message)
+      setError(formatAppError(err, 'Unable to load climb history.'))
     } finally {
       setLoading(false)
     }

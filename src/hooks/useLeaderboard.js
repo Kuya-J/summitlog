@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getLeaderboard } from '../lib/firestore'
+import { formatAppError } from '../lib/constants'
 
 export function useLeaderboard(mountainId = 'all', metric = 'totalKm', limitCount = 10) {
   const [leaderboard, setLeaderboard] = useState([])
@@ -14,7 +15,7 @@ export function useLeaderboard(mountainId = 'all', metric = 'totalKm', limitCoun
       setError(null)
     } catch (err) {
       setLeaderboard([])
-      setError(err.message || 'Unable to load leaderboard.')
+      setError(formatAppError(err, 'Unable to load leaderboard.'))
     } finally {
       setLoading(false)
     }

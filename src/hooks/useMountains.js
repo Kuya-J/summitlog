@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getMountains, getMountain } from '../lib/firestore'
+import { formatAppError } from '../lib/constants'
 
 export function useMountains() {
   const [mountains, setMountains] = useState([])
@@ -14,7 +15,7 @@ export function useMountains() {
       setError(null)
     } catch (err) {
       setMountains([])
-      setError(err.message || 'Unable to load mountains from database.')
+      setError(formatAppError(err, 'Unable to load mountains right now.'))
     } finally {
       setLoading(false)
     }
@@ -43,7 +44,7 @@ export function useMountain(mountainId) {
       setError(data ? null : 'Mountain not found.')
     } catch (err) {
       setMountain(null)
-      setError(err.message || 'Unable to load mountain details.')
+      setError(formatAppError(err, 'Unable to load mountain details.'))
     } finally {
       setLoading(false)
     }

@@ -234,19 +234,17 @@ const attachComputedRatings = async (guidesList) => {
 }
 
 export const getGuides = async () => {
-  const snapshot = await getDocs(collection(db, COLLECTIONS.GUIDES))
-  const approved = snapshot.docs
-    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
-    .filter((g) => g.status === 'approved' || (!g.status && g.isFeatured === true))
+  const q = query(collection(db, COLLECTIONS.GUIDES), where('status', '==', 'approved'))
+  const snapshot = await getDocs(q)
+  const approved = snapshot.docs.map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
   const withRatings = await attachComputedRatings(approved)
   return withRatings.sort((a, b) => (b.rating || 0) - (a.rating || 0))
 }
 
 export const getAllGuides = async () => {
-  const snapshot = await getDocs(collection(db, COLLECTIONS.GUIDES))
-  const approved = snapshot.docs
-    .map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
-    .filter((g) => g.status === 'approved' || !g.status)
+  const q = query(collection(db, COLLECTIONS.GUIDES), where('status', '==', 'approved'))
+  const snapshot = await getDocs(q)
+  const approved = snapshot.docs.map((d) => ({ id: d.id, ...convertTimestamps(d.data()) }))
   const withRatings = await attachComputedRatings(approved)
   return withRatings.sort((a, b) => (b.rating || 0) - (a.rating || 0))
 }

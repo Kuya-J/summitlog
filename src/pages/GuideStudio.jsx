@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { useMountains } from '../hooks/useMountains'
 import { getMyGuideShowcase, upsertMyGuideShowcase } from '../lib/firestore'
+import { formatAppError } from '../lib/constants'
 import { GuideCard } from '../components/home/GuidesSection'
 import RoleBadge from '../components/ui/RoleBadge'
 import Button from '../components/ui/Button'
@@ -165,7 +166,7 @@ export default function GuideStudio() {
       )
     } catch (err) {
       setConfirmOpen(false)
-      toast.error(err.message, 'Update Failed')
+      toast.error(formatAppError(err, 'Unable to update your guide showcase right now.'), 'Update Failed')
     } finally {
       setSaving(false)
     }

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getGuides, getAllGuides, getGuidesByMountain } from '../lib/firestore'
+import { formatAppError } from '../lib/constants'
 
 export function useGuides() {
   const [guides, setGuides] = useState([])
@@ -14,7 +15,7 @@ export function useGuides() {
       setError(null)
     } catch (err) {
       setGuides([])
-      setError(err.message || 'Unable to load tour guides.')
+      setError(formatAppError(err, 'Unable to load tour guides.'))
     } finally {
       setLoading(false)
     }
@@ -42,7 +43,7 @@ export function useAllGuides() {
       setError(null)
     } catch (err) {
       setGuides([])
-      setError(err.message || 'Unable to load tour guides.')
+      setError(formatAppError(err, 'Unable to load tour guides.'))
     } finally {
       setLoading(false)
     }
@@ -71,7 +72,7 @@ export function useGuidesByMountain(mountainId) {
       setError(null)
     } catch (err) {
       setGuides([])
-      setError(err.message || 'Unable to load mountain guides.')
+      setError(formatAppError(err, 'Unable to load mountain guides.'))
     } finally {
       setLoading(false)
     }

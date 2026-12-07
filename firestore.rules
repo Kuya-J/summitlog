@@ -170,7 +170,9 @@ service cloud.firestore {
     // Ratings are computed directly from the reviews subcollection — no public writes to guides/{guideId}.
     // Only Admin can accept (status == 'approved') to publish on Home.
     match /guides/{guideId} {
-      allow read: if true;
+      allow read: if resource.data.status == 'approved'
+                  || isAdmin()
+                  || isOwner(guideId);
       allow create: if (isOwner(guideId)
                         && isConfirmedTourGuide()
                         && ('uid' in request.resource.data)

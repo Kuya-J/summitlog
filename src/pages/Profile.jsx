@@ -29,7 +29,7 @@ import {
   normalizeRole,
 } from '../lib/firestore'
 import { getHikerBadges } from '../lib/badges'
-import { safeExternalUrl } from '../lib/constants'
+import { safeExternalUrl, formatAppError } from '../lib/constants'
 import RoleBadge from '../components/ui/RoleBadge'
 import Button from '../components/ui/Button'
 import { Skeleton } from '../components/ui/Skeleton'
@@ -244,7 +244,7 @@ export default function Profile() {
         'Guide Request Sent'
       )
     } catch (err) {
-      toast.error(err.message, 'Request Failed')
+      toast.error(formatAppError(err, 'Unable to submit your request right now.'), 'Request Failed')
     } finally {
       setApplySubmitting(false)
     }

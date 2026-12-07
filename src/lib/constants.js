@@ -74,3 +74,24 @@ export function safeExternalUrl(raw, { allowBareDomain = false } = {}) {
     return ''
   }
 }
+
+/**
+ * Convert internal SDK/network errors into safe, user-friendly messages without
+ * exposing internal collection names, rules, or stack details.
+ */
+export function formatAppError(err, fallback = 'Something went wrong. Please try again.') {
+  const code = String(err?.code || '')
+  if (code === 'permission-denied') {
+    return 'You do not have permission to perform this action.'
+  }
+  if (code === 'unauthenticated') {
+    return 'Please sign in to continue.'
+  }
+  if (code === 'unavailable' || code === 'network-request-failed') {
+    return 'Network error. Please check your connection and try again.'
+  }
+  if (code === 'not-found') {
+    return 'The requested item could not be found.'
+  }
+  return fallback
+}
