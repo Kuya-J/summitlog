@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Compass, Coffee, ShieldCheck, Mountain, Trophy, ArrowUpRight } from 'lucide-react'
+import { Compass, ShieldCheck, Mountain } from 'lucide-react'
 import { useMountains } from '../hooks/useMountains'
 import { useGuides } from '../hooks/useGuides'
 import { useAuth } from '../context/AuthContext'
@@ -41,9 +41,7 @@ export default function Home() {
               aria-hidden="true"
             />
 
-            <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-              {/* Left Copy & CTAs */}
-              <div className="lg:col-span-7 text-left space-y-5">
+            <div className="relative max-w-2xl mx-auto text-center space-y-5">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold uppercase tracking-widest text-sunrise-300">
                   <Mountain className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Philippine Trail Community</span>
@@ -55,13 +53,13 @@ export default function Home() {
                     : 'Ready to Log Your Next Summit?'}
                 </h2>
 
-                <p className="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed">
+                <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
                   {isTourGuide
                     ? 'Keep your Tour Guide profile updated to feature directly on SummitLog—or log your verified climbs to rise on the leaderboard.'
                     : 'Track every verified peak, climb the unique-peak MASL leaderboard, collect badges, and connect with accredited local guides.'}
                 </p>
 
-                <div className="pt-1 flex flex-wrap items-center gap-3">
+                <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
                   {isTourGuide && (
                     <Link
                       to="/guide-studio"
@@ -90,79 +88,7 @@ export default function Home() {
                       <span>Explore Mountains</span>
                     </Link>
                   )}
-
-                  <Link
-                    to="/buy-me-a-coffee"
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/10 hover:bg-white/15 text-white border border-white/15 text-sm font-semibold transition-all hover:-translate-y-0.5"
-                  >
-                    <Coffee className="h-4 w-4 text-sunrise-300" aria-hidden="true" />
-                    <span>Buy Me a Coffee</span>
-                  </Link>
                 </div>
-              </div>
-
-              {/* Right Interactive Quick-Jump Cards */}
-              <div className="lg:col-span-5 grid grid-cols-1 gap-3">
-                <Link
-                  to="/mountains"
-                  className="group flex items-center justify-between gap-4 p-4 rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 hover:border-sunrise-400/40 transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-10 h-10 rounded-xl bg-forest-500/25 text-forest-300 flex items-center justify-center shrink-0">
-                      <Mountain className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-heading text-sm font-bold text-white truncate">
-                        {mountains.length > 0 ? `${mountains.length}+ Philippine Peaks` : 'Philippine Peaks'}
-                      </p>
-                      <p className="text-xs text-slate-400 truncate">
-                        Explore maps, elevation & difficulty
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:text-sunrise-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-                </Link>
-
-                <Link
-                  to="/leaderboard"
-                  className="group flex items-center justify-between gap-4 p-4 rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 hover:border-sunrise-400/40 transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-10 h-10 rounded-xl bg-sunrise-500/20 text-sunrise-300 flex items-center justify-center shrink-0">
-                      <Trophy className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-heading text-sm font-bold text-white truncate">
-                        MASL Leaderboard
-                      </p>
-                      <p className="text-xs text-slate-400 truncate">
-                        Compete by unique-peak elevation
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:text-sunrise-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-                </Link>
-
-                <Link
-                  to="/guides"
-                  className="group flex items-center justify-between gap-4 p-4 rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 hover:border-sunrise-400/40 transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-10 h-10 rounded-xl bg-forest-500/25 text-forest-300 flex items-center justify-center shrink-0">
-                      <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-heading text-sm font-bold text-white truncate">
-                        Accredited Local Guides
-                      </p>
-                      <p className="text-xs text-slate-400 truncate">
-                        Message verified guides directly
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:text-sunrise-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-                </Link>
-              </div>
             </div>
           </div>
         </div>

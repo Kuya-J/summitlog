@@ -251,7 +251,7 @@ export default function Profile() {
   }
 
   return (
-    <div className="flex-1 bg-slate-50/70 dark:bg-slate-950 py-10 lg:py-12">
+    <div className="flex-1 bg-slate-50/70 dark:bg-slate-950 py-6 sm:py-10 lg:py-12">
       <div className="section-container max-w-6xl space-y-5">
         {!isOwnProfile && (
           <Link
@@ -267,20 +267,20 @@ export default function Profile() {
           {/* Left Column: Identity, Badges & Account Role */}
           <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
             {/* Profile Identity + Collectible Sticker Badges Card */}
-            <div className="card p-6">
-              <div className="flex items-center gap-4">
+            <div className="card p-4 sm:p-6">
+              <div className="flex items-start sm:items-center gap-3 sm:gap-4">
                 <img
                   src={
                     profileData.photoURL ||
                     `https://api.dicebear.com/7.x/avataaars/svg?seed=${targetUid}`
                   }
                   alt={profileData.displayName}
-                  className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl object-cover ring-2 ring-slate-200 dark:ring-slate-700 bg-slate-100 dark:bg-slate-800 shadow-sm shrink-0"
+                  className="w-14 h-14 sm:w-18 sm:h-18 rounded-2xl object-cover ring-2 ring-slate-200 dark:ring-slate-700 bg-slate-100 dark:bg-slate-800 shadow-sm shrink-0"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <h1 className="font-display text-xl sm:text-2xl font-bold text-forest-950 dark:text-slate-50 leading-tight truncate">
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                      <h1 className="font-display text-lg sm:text-2xl font-bold text-forest-950 dark:text-slate-50 leading-snug break-words">
                         {profileData.displayName || 'Hiker'}
                       </h1>
                       <RoleBadge role={profileRole} size="xs" />
@@ -296,7 +296,7 @@ export default function Profile() {
                     </button>
                   </div>
                   {isOwnProfile && profileData.email && (
-                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 break-all sm:truncate">
                       {profileData.email}
                     </p>
                   )}
@@ -648,7 +648,7 @@ export default function Profile() {
           {/* Right Column: Stats Overview & Organized Climb History */}
           <main className="lg:col-span-8 space-y-6">
             {/* Verified Stats Strip */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <StatTile
                 icon={Mountain}
                 label="Highest Peak"
@@ -665,7 +665,7 @@ export default function Profile() {
 
             {/* Climb History Panel */}
             <div className="card overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <h2 className="font-heading text-lg font-bold text-forest-950 dark:text-slate-50">
                     {isOwnProfile ? 'My Climbs' : 'Verified Climbs'}
@@ -697,7 +697,7 @@ export default function Profile() {
 
               {/* Filter Tabs (owner only) */}
               {isOwnProfile && hikes.length > 0 && (
-                <div className="px-6 py-3 bg-slate-50/70 dark:bg-slate-900/50 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                <div className="px-4 sm:px-6 py-3 bg-slate-50/70 dark:bg-slate-900/50 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center gap-2">
                   {filterTabs.map((tab) => {
                     const active = hikeFilter === tab.id
                     return (
@@ -761,13 +761,13 @@ export default function Profile() {
                     return (
                       <div
                         key={hike.id}
-                        className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors"
+                        className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
                               to={hike.mountainId ? `/mountains/${hike.mountainId}` : '/mountains'}
-                              className="font-heading font-bold text-forest-950 dark:text-slate-100 hover:text-sunrise-600 dark:hover:text-sunrise-400 transition-colors truncate"
+                              className="font-heading font-bold text-forest-950 dark:text-slate-100 hover:text-sunrise-600 dark:hover:text-sunrise-400 transition-colors break-words"
                             >
                               {hike.mountainName}
                             </Link>
@@ -881,15 +881,15 @@ export default function Profile() {
 
 function StatTile({ icon: Icon, label, value, accent }) {
   return (
-    <div className="card p-5 flex items-center gap-4">
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${accent}`}>
-        <Icon className="h-5 w-5" aria-hidden="true" />
+    <div className="card p-3.5 sm:p-5 flex flex-col items-start sm:flex-row sm:items-center gap-2.5 sm:gap-4">
+      <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 ${accent}`}>
+        <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
       </div>
-      <div className="min-w-0">
-        <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
+      <div className="min-w-0 w-full">
+        <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold leading-tight">
           {label}
         </div>
-        <div className="text-xl sm:text-2xl font-mono font-bold text-forest-950 dark:text-slate-50 mt-0.5 truncate">
+        <div className="text-lg sm:text-2xl font-mono font-bold text-forest-950 dark:text-slate-50 mt-0.5 leading-tight break-words">
           {value}
         </div>
       </div>
